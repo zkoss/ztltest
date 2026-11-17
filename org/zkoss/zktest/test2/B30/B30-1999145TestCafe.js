@@ -24,10 +24,16 @@ test("B30-1999145TestCafe", async (t) => {
     			</window>
     		</zk>`,
 	);
-	await ztl.waitResponse(t);
-	let cw_cafe = await ClientFunction(() => jq("@combobox:eq(0)").width())();
-	let pw_cafe = await ClientFunction(() =>
-		jq("@combobox:eq(0)").parent().width(),
-	)();
-	await t.expect(ztl.normalizeText(pw_cafe)).eql(ztl.normalizeText(cw_cafe));
+	const combobox = Selector(
+		() => jq("@combobox:eq(0)")[0],
+	).addCustomDOMProperties({ width: (el) => jq(el).outerWidth() });
+	const parent = combobox
+		.parent()
+		.addCustomDOMProperties({ width: (el) => jq(el).width() });
+	await t
+		.expect(combobox.width)
+		.eql(
+			await parent.width,
+			"the combobox should stretch to the full width of its parent",
+		);
 });
