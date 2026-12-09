@@ -1,0 +1,13 @@
+{
+	"name": "ztl-playwright",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Playwright ports of the ztl tests",
+	"type": "module",
+	"scripts": {
+		"test": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.65.0"
+	}
+}

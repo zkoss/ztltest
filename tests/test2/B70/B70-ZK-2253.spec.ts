@@ -1,0 +1,64 @@
+import { expect, test } from "@ztl";
+
+// Ported from zstl/test/org/zkoss/zktest/test2/B70/B70_ZK_2253Test.scala.
+test("B70-ZK-2253", async ({ page }) => {
+	await runZTL(
+		`<?xml version="1.0" encoding="UTF-8"?>
+
+		<!--
+		B70-ZK-2253.zul
+
+			Purpose:
+
+			Description:
+
+			History:
+				Mon, Apr 14, 2014  3:42:11 PM, Created by jumperchen
+
+		Copyright (C)  Potix Corporation. All Rights Reserved.
+
+		-->
+		<zk>
+			<zscript><![CDATA[
+				import java.io.ByteArrayInputStream;
+				import java.io.ByteArrayOutputStream;
+				import java.io.ObjectInputStream;
+				import java.io.ObjectOutputStream;
+
+				import org.zkoss.zk.ui.impl.SimpleDesktopCache;
+				import org.zkoss.zk.ui.util.Configuration;
+
+
+				public byte[] write(Object object) throws Exception {
+					final ByteArrayOutputStream binOut = new ByteArrayOutputStream();
+					final ObjectOutputStream out = new ObjectOutputStream(binOut);
+					out.writeObject(object);
+					out.flush();
+					out.close();
+					return binOut.toByteArray();
+				}
+
+				public Object read(byte[] data) throws Exception {
+					final ByteArrayInputStream bIn = new ByteArrayInputStream(data);
+					final ObjectInputStream in = new ObjectInputStream(bIn);
+					return in.readObject();
+				}
+
+			]]></zscript>
+			<button label="Click me, you should not see any Error dialog.">
+				<attribute name="onClick">
+					Configuration config = new Configuration();
+					SimpleDesktopCache sdc = new SimpleDesktopCache(config);
+					try {
+						read(write(sdc));
+					} catch (Exception e) {
+						alert("Error");
+					}
+				</attribute>
+			</button>
+		</zk>`,
+	);
+	await page.locator("zk=.z-button").click();
+	await waitResponse(); // the check below must see the reply
+	await expect(page.locator("zk=.z-window-modal"), "no exception").toHaveCount(0);
+});
