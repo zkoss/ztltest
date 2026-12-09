@@ -1,8 +1,0 @@
-chromedriver.log
-target
-.cache
-report/*
-*.iml
-.settings
-tmp
-node_modules/
