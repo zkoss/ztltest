@@ -269,6 +269,7 @@ export const test = base.extend<
 	{
 		scrollbars: Scrollbars;
 		touchPoints: number;
+		windowOrientation: number | undefined;
 		theme: string | undefined;
 		ztlPage: void;
 	},
@@ -284,11 +285,13 @@ export const test = base.extend<
 	platform: ["desktop", { option: true, scope: "worker" }],
 	// For an emulated iPad: WebKit reports 0 touch points on macOS, and ZK tells an iPad from a Mac by them (ZK-4451).
 	touchPoints: [0, { option: true }],
+	// For an emulated iPad: ZK reads a mobile browser's orientation from window.orientation, which macOS WebKit lacks.
+	windowOrientation: [undefined, { option: true }],
 	// On a Mac, Home and End scroll the page instead of moving a field's caret (macOS's key bindings), so a test of
 	// Home or End themselves reads it: if (!isMac) await expect(…), or test.skip(({ isMac }) => isMac, "…") above it.
 	isMac: [async ({}, use) => use(runsOnMac), { scope: "worker" }],
 
-	context: async ({ context, scrollbars, touchPoints, theme, baseURL }, use) => {
+	context: async ({ context, scrollbars, touchPoints, windowOrientation, theme, baseURL }, use) => {
 		await setTheme(context, theme, baseURL);
 		await context.addInitScript(countZKLogWrites);
 		await context.addInitScript(countZKShortTimers);
@@ -296,6 +299,10 @@ export const test = base.extend<
 			await context.addInitScript((n) => {
 				Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => n, configurable: true });
 			}, touchPoints);
+		if (windowOrientation !== undefined)
+			await context.addInitScript((n) => {
+				Object.defineProperty(window, "orientation", { get: () => n, configurable: true });
+			}, windowOrientation);
 		// added once <head> exists, which is after init scripts run but before ZK mounts
 		if (scrollbars !== "system")
 			await context.addInitScript((css) => {
