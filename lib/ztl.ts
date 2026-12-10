@@ -1,7 +1,9 @@
 // Helpers for the tests ported from ztl: ZK's selectors, each project's setup, and the ztl calls Playwright lacks.
 // The helpers are globals on the running test's page, called by name with no import.
 import { test as base, expect as baseExpect, selectors } from "@playwright/test";
-import type { BrowserContext, Locator, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page, TestInfo } from "@playwright/test";
+import type { AndroidDevice } from "playwright";
+import { execFileSync } from "child_process";
 
 declare const zAu: any, zk: any, jq: any;
 type ZkElement = Element & { ztlWidget?: any; ztlQuery?: object };
@@ -19,9 +21,15 @@ const SCROLLBAR_CSS: Record<Exclude<Scrollbars, "system">, string> = {
 	classic: "::-webkit-scrollbar { width: 15px; height: 15px; } ::-webkit-scrollbar-thumb { background: #c1c1c1; }",
 };
 
-// Which device a project emulates: "ios" on the ipad project, "desktop" otherwise. No project emulates "android",
-// which ignoreBrowsers still takes.
+// Which device a project emulates: "ios" on the ipad project, "android" on the android ones (a real device),
+// "desktop" otherwise.
 export type Platform = "desktop" | "ios" | "android";
+
+// ANDROID_SERIAL=<device>[,<device>…] makes the run an Android run (playwright.config.ts): each worker drives one of
+// those adb devices, and a test's context is that device's Chrome, so no desktop browser starts.
+const ANDROID_SERIALS = process.env.ANDROID_SERIAL?.split(",").filter(Boolean) ?? [];
+// Chrome's flags as the TestCafe Android provider expects them, put back when a worker leaves the device.
+const PROVIDER_FLAGS = "chrome --disable-fre --no-default-browser-check --no-first-run";
 
 // --- Selector engines ---
 
@@ -261,9 +269,50 @@ async function setTheme(
 }
 
 // Whether the browser runs on macOS (the Mac's own browsers, the emulated iPad), as Playwright's own tests decide it:
-// by the machine the tests run on, which in these runs is the browser's.
-const runsOnMac = process.platform === "darwin";
+// by the machine the tests run on, which in these runs is the browser's. An Android run drives a phone.
+function runsOnMac(platform: Platform): boolean {
+	return process.platform === "darwin" && platform !== "android";
+}
 let currentIsMac: boolean | undefined;
+
+// An Android run's context: Chrome on the worker's device.
+async function androidContext(
+	{ androidDevice, baseURL, theme, hasTouch, isMobile, actionTimeout, navigationTimeout }: AndroidContextArgs,
+	use: (context: BrowserContext) => Promise<void>,
+	testInfo: TestInfo,
+): Promise<void> {
+	const context = await androidDevice.launchBrowser({ baseURL, hasTouch, isMobile });
+	context.setDefaultTimeout(actionTimeout || 0);
+	// Unset, a navigation would take the action timeout, not the test's as in a desktop context.
+	context.setDefaultNavigationTimeout(navigationTimeout || 0);
+	// A desktop context gets the registered selector engines; launchBrowser's doesn't (1.65), so hand them over.
+	for (const selectorEngine of (selectors as any)._selectorEngines)
+		await (context as any)._channel.registerSelectorEngine({ selectorEngine });
+	await setTheme(context, theme, baseURL);
+	await context.addInitScript(countZKLogWrites);
+	await context.addInitScript(countZKShortTimers);
+	// The config's screenshot on failure and trace on the first retry cover only the contexts Playwright creates.
+	if (testInfo.retry === 1) await context.tracing.start({ screenshots: true, snapshots: true });
+	await use(context);
+	const page = context.pages()[0];
+	if (testInfo.status !== testInfo.expectedStatus && page)
+		await testInfo.attach("screenshot", { body: await page.screenshot(), contentType: "image/png" });
+	if (testInfo.retry === 1) {
+		const path = testInfo.outputPath("trace.zip");
+		await context.tracing.stop({ path });
+		await testInfo.attach("trace", { path, contentType: "application/zip" });
+	}
+	await context.close();
+}
+type AndroidContextArgs = {
+	androidDevice: AndroidDevice;
+	baseURL: string | undefined;
+	theme: string | undefined;
+	hasTouch: boolean;
+	isMobile: boolean;
+	actionTimeout: number | undefined;
+	navigationTimeout: number | undefined;
+};
 
 export const test = base.extend<
 	{
@@ -275,6 +324,7 @@ export const test = base.extend<
 	},
 	{
 		zkSelectors: void;
+		androidDevice: AndroidDevice;
 		platform: Platform;
 		isMac: boolean;
 	}
@@ -289,9 +339,11 @@ export const test = base.extend<
 	windowOrientation: [undefined, { option: true }],
 	// On a Mac, Home and End scroll the page instead of moving a field's caret (macOS's key bindings), so a test of
 	// Home or End themselves reads it: if (!isMac) await expect(…), or test.skip(({ isMac }) => isMac, "…") above it.
-	isMac: [async ({}, use) => use(runsOnMac), { scope: "worker" }],
+	isMac: [async ({ platform }, use) => use(runsOnMac(platform)), { scope: "worker" }],
 
-	context: async ({ context, scrollbars, touchPoints, windowOrientation, theme, baseURL }, use) => {
+	context: ANDROID_SERIALS.length
+		? androidContext
+		: async ({ context, scrollbars, touchPoints, windowOrientation, theme, baseURL }, use) => {
 		await setTheme(context, theme, baseURL);
 		await context.addInitScript(countZKLogWrites);
 		await context.addInitScript(countZKShortTimers);
@@ -316,6 +368,35 @@ export const test = base.extend<
 			}, SCROLLBAR_CSS[scrollbars]);
 		await use(context);
 	},
+	// Android Chrome opens with a tab. Its size isn't emulated, so page.viewportSize() is null and windowResizeTo has
+	// nothing to start from: emulate the size it has.
+	page: ANDROID_SERIALS.length
+		? async ({ context }, use) => {
+				const page = context.pages()[0] ?? (await context.newPage());
+				await page.setViewportSize(await page.evaluate(() => ({ width: innerWidth, height: innerHeight })));
+				await use(page);
+			}
+		: async ({ page }, use) => use(page),
+	// The worker's device: one worker per device, so each runs one Chrome at a time.
+	androidDevice: [
+		async ({}, use, workerInfo) => {
+			const serial = ANDROID_SERIALS[workerInfo.parallelIndex];
+			if (!serial) throw new Error(`${ANDROID_SERIALS.length} Android devices for more workers: lower --workers`);
+			const { _android } = await import("playwright");
+			const device = (await _android.devices({ omitDriverInstall: true })).find((d) => d.serial() === serial);
+			if (!device) throw new Error(`Android device ${serial} not found; run adb connect first`);
+			// A server on this machine is the device's localhost; any other the device reaches itself.
+			const url = new URL(workerInfo.project.use.baseURL!);
+			const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+			if (local) execFileSync("adb", ["-s", serial, "reverse", `tcp:${url.port}`, `tcp:${url.port}`]);
+			await use(device);
+			await device.shell("am force-stop com.android.chrome");
+			await device.shell(`echo '${PROVIDER_FLAGS}' > /data/local/tmp/chrome-command-line`);
+			if (local) execFileSync("adb", ["-s", serial, "reverse", "--remove", `tcp:${url.port}`]);
+			await device.close();
+		},
+		{ scope: "worker" },
+	],
 	ztlPage: [
 		async ({ page, isMac }, use) => {
 			currentPage = page;

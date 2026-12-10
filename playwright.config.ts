@@ -39,6 +39,14 @@ const PAIRED = LANES.flatMap(([lane, url]) =>
 );
 const DEFAULT = Object.entries(ENGINES).map(([engine, use]) => ({ name: engine, use: { ...use, baseURL: ZTL_URL } }));
 
+// ANDROID_SERIAL=<device>[,<device>…] runs the tests in real Chrome on those adb devices instead, each worker on one
+// of them (lib/ztl.ts): `android`, or `android-a11y` and `android-noa11y` with A11Y_URL and NO_A11Y_URL.
+const ANDROID_SERIALS = process.env.ANDROID_SERIAL?.split(",").filter(Boolean) ?? [];
+const PHONE = { isMobile: true, hasTouch: true, platform: "android" as const };
+const ANDROID = LANES.length
+	? LANES.map(([lane, url]) => ({ name: `android-${lane}`, use: { ...PHONE, baseURL: url } }))
+	: [{ name: "android", use: { ...PHONE, baseURL: ZTL_URL } }];
+
 export default defineConfig<
 	{ scrollbars: Scrollbars; touchPoints: number; windowOrientation: number | undefined; theme: string | undefined },
 	{ platform: Platform }
@@ -58,5 +66,5 @@ export default defineConfig<
 	// A click on an element that can't take it (hidden, covered, pointer-events: none) fails after 10 s instead of
 	// waiting for the 60 s test timeout.
 	use: { trace: "on-first-retry", screenshot: "only-on-failure", actionTimeout: 10_000, scrollbars, theme },
-	projects: LANES.length ? PAIRED : DEFAULT,
+	projects: ANDROID_SERIALS.length ? ANDROID : LANES.length ? PAIRED : DEFAULT,
 });
