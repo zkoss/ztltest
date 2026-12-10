@@ -10,6 +10,7 @@ test("B65-ZK-1324", async ({ page, browserName }) => {
 	const ppBtn1 = page.locator("zk=.z-button").first(); // "Button 1", in the popup
 
 	await btn.click();
+	await waitResponse(); // the popup's slide leaves no mark when it ends, and a click outside during it is ignored
 	await expect(inp, "Bandbox input field should have focus").toBeFocused();
 
 	await ppBtn1.click();
