@@ -5,7 +5,7 @@ ignoreBrowsers("ios,android");
 test("B30-1984643", async ({ page }) => {
 	await runZTL();
 	const select = page.locator("zk=@select");
-	await select.click();
+	// no click first: on Windows and Linux the click opens the option list, and the Enter below would go to that list instead of the page
 	await select.selectOption({ label: "item 1" });
 
 	await select.press("Enter");
