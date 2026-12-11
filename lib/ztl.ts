@@ -401,11 +401,12 @@ export const test = base.extend<
 	],
 	// Set up ahead of ztlPage, so a known failure is skipped before a browser starts.
 	knownFailure: [
-		async ({ browserName, channel, platform }, use, testInfo) => {
+		async ({ theme }, use, testInfo) => {
 			const known = KNOWN_FAILURES.find(
 				(k) =>
 					k.tests.includes(testInfo.title) &&
-					k.browsers.some((n) => IGNORED[n].skips({ browserName, channel, platform })),
+					k.platforms.includes(platformOf(testInfo.project.name)) &&
+					k.themes.includes(theme ?? "marble"),
 			);
 			if (known && process.env.KNOWN_FAILURES !== "run") {
 				const ticket = known.ticket ? ` (${known.ticket})` : "";
@@ -460,9 +461,15 @@ function ignoreBrowsers(list: string, why?: string): void {
 }
 
 // The tests known to fail, from known-failures.json: one entry per cause, with its ticket (empty until filed), why
-// the tests fail (failsBecause), the browsers by ignoreBrowsers' names and the tests' ids. They're skipped there
-// unless KNOWN_FAILURES=run (playwright.config.ts).
-type KnownFailure = { ticket: string; failsBecause: string; browsers: string[]; tests: string[] };
+// the tests fail (failsBecause), the platforms and themes they fail in and the tests' ids. They're skipped there
+// unless KNOWN_FAILURES=run (playwright.config.ts). The platforms are CI's, a project's name without its lane; the
+// themes are CI's THEME choices, and a run without THEME gets the server's default, Marble from ZK 11 on.
+const PLATFORMS = ["chrome", "edge", "firefox", "webkit", "ipad", "android"];
+const THEMES = ["marble", "iceblue"];
+function platformOf(project: string): string {
+	return project.split("-")[0]; // chrome-a11y → chrome
+}
+type KnownFailure = { ticket: string; failsBecause: string; platforms: string[]; themes: string[]; tests: string[] };
 const KNOWN_FAILURES = readKnownFailures();
 function readKnownFailures(): KnownFailure[] {
 	const file = "known-failures.json";
@@ -473,16 +480,28 @@ function readKnownFailures(): KnownFailure[] {
 		throw new Error(`${file}: ${(e as Error).message}`);
 	}
 	const listed = new Set<string>();
-	for (const { ticket, failsBecause, browsers, tests } of causes) {
-		if (typeof ticket !== "string" || !failsBecause || !Array.isArray(browsers) || !Array.isArray(tests))
-			throw new Error(`${file}: each entry needs ticket (empty until filed), failsBecause, browsers and tests`);
-		for (const n of browsers)
-			if (!IGNORED[n]) throw new Error(`${file}: "${failsBecause}": no browser named "${n}"`);
+	for (const { ticket, failsBecause, platforms, themes, tests } of causes) {
+		if (
+			typeof ticket !== "string" ||
+			!failsBecause ||
+			!Array.isArray(platforms) ||
+			!Array.isArray(themes) ||
+			!Array.isArray(tests)
+		)
+			throw new Error(
+				`${file}: each entry needs ticket (empty until filed), failsBecause, platforms, themes and tests`,
+			);
+		for (const n of platforms)
+			if (!PLATFORMS.includes(n)) throw new Error(`${file}: "${failsBecause}": no platform named "${n}"`);
+		for (const n of themes)
+			if (!THEMES.includes(n)) throw new Error(`${file}: "${failsBecause}": no theme named "${n}"`);
 		for (const t of tests)
-			for (const n of browsers) {
-				if (listed.has(`${t} ${n}`)) throw new Error(`${file}: ${t} is listed twice for ${n}`);
-				listed.add(`${t} ${n}`);
-			}
+			for (const n of platforms)
+				for (const th of themes) {
+					if (listed.has(`${t} ${n} ${th}`))
+						throw new Error(`${file}: ${t} is listed twice for ${n} in ${th}`);
+					listed.add(`${t} ${n} ${th}`);
+				}
 	}
 	return causes;
 }

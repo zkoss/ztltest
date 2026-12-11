@@ -2,7 +2,8 @@
 	{
 		"ticket": "",
 		"failsBecause": "the test clicks one element twice within 400 ms, and ZK on Android ignores the second click",
-		"browsers": ["android"],
+		"platforms": ["android"],
+		"themes": ["marble", "iceblue"],
 		"tests": [
 			"B30-1690583",
 			"B30-1736858",
