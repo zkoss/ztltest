@@ -54,5 +54,12 @@
 			"Z30-grid-0016",
 			"Z35-panel-004"
 		]
+	},
+	{
+		"ticket": "",
+		"failsBecause": "in the server's 11 o'clock hour (AM or PM) the typed 11 changes nothing, and ZK leaves the Datebox empty",
+		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2709"]
 	}
 ]
