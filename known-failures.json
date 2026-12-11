@@ -75,5 +75,19 @@
 		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
 		"themes": ["marble"],
 		"tests": ["B30-1914105", "B50-2942150", "B50-2950309", "B80-ZK-3267", "B85-ZK-3583"]
+	},
+	{
+		"ticket": "ZK-6407",
+		"failsBecause": "Marble's position: relative offsets the embedded window by the left and top it was moved to, so it covers the Popup button",
+		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
+		"themes": ["marble"],
+		"tests": ["B36-2813877"]
+	},
+	{
+		"ticket": "ZK-6216",
+		"failsBecause": "when Marble's Inter font loads after the page mounts, WebKit fires no loadingdone, so ZK never scrolls the tab strip on to the selected tab",
+		"platforms": ["webkit", "ipad"],
+		"themes": ["marble"],
+		"tests": ["B50-2980383"]
 	}
 ]
