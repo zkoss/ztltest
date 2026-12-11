@@ -402,15 +402,17 @@ export const test = base.extend<
 	// Set up ahead of ztlPage, so a known failure is skipped before a browser starts.
 	knownFailure: [
 		async ({ theme }, use, testInfo) => {
-			const known = KNOWN_FAILURES.find(
+			const known = KNOWN_FAILURES.filter(
 				(k) =>
 					k.tests.includes(testInfo.title) &&
 					k.platforms.includes(platformOf(testInfo.project.name)) &&
 					k.themes.includes(theme ?? "marble"),
 			);
-			if (known && process.env.KNOWN_FAILURES !== "run") {
-				const ticket = known.ticket ? ` (${known.ticket})` : "";
-				testInfo.skip(true, `known failure${ticket}: fails because ${known.failsBecause}`);
+			if (known.length && process.env.KNOWN_FAILURES !== "run") {
+				const why = known.map(
+					(k) => `known failure${k.ticket ? ` (${k.ticket})` : ""}: fails because ${k.failsBecause}`,
+				);
+				testInfo.skip(true, why.join("; "));
 			}
 			await use();
 		},
@@ -462,8 +464,9 @@ function ignoreBrowsers(list: string, why?: string): void {
 
 // The tests known to fail, from known-failures.json: one entry per cause, with its ticket (empty until filed), why
 // the tests fail (failsBecause), the platforms and themes they fail in and the tests' ids. They're skipped there
-// unless KNOWN_FAILURES=run (playwright.config.ts). The platforms are CI's, a project's name without its lane; the
-// themes are CI's THEME choices, and a run without THEME gets the server's default, Marble from ZK 11 on.
+// unless KNOWN_FAILURES=run (playwright.config.ts). A test that fails on a platform for several causes is in each
+// cause's entry, as it fails there until all are fixed. The platforms are CI's, a project's name without its lane;
+// the themes are CI's THEME choices, and a run without THEME gets the server's default, Marble from ZK 11 on.
 const PLATFORMS = ["chrome", "edge", "firefox", "webkit", "ipad", "android"];
 const THEMES = ["marble", "iceblue"];
 function platformOf(project: string): string {
@@ -479,7 +482,6 @@ function readKnownFailures(): KnownFailure[] {
 	} catch (e) {
 		throw new Error(`${file}: ${(e as Error).message}`);
 	}
-	const listed = new Set<string>();
 	for (const { ticket, failsBecause, platforms, themes, tests } of causes) {
 		if (
 			typeof ticket !== "string" ||
@@ -495,13 +497,8 @@ function readKnownFailures(): KnownFailure[] {
 			if (!PLATFORMS.includes(n)) throw new Error(`${file}: "${failsBecause}": no platform named "${n}"`);
 		for (const n of themes)
 			if (!THEMES.includes(n)) throw new Error(`${file}: "${failsBecause}": no theme named "${n}"`);
-		for (const t of tests)
-			for (const n of platforms)
-				for (const th of themes) {
-					if (listed.has(`${t} ${n} ${th}`))
-						throw new Error(`${file}: ${t} is listed twice for ${n} in ${th}`);
-					listed.add(`${t} ${n} ${th}`);
-				}
+		const twice = tests.find((t, i) => tests.indexOf(t) !== i);
+		if (twice) throw new Error(`${file}: "${failsBecause}": ${twice} is listed twice`);
 	}
 	return causes;
 }

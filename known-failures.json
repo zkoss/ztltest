@@ -56,10 +56,24 @@
 		]
 	},
 	{
-		"ticket": "",
+		"ticket": "ZK-6404",
 		"failsBecause": "in the server's 11 o'clock hour (AM or PM) the typed 11 changes nothing, and ZK leaves the Datebox empty",
 		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
 		"themes": ["marble", "iceblue"],
 		"tests": ["B70-ZK-2709"]
+	},
+	{
+		"ticket": "ZK-6405",
+		"failsBecause": "the Tabs scroll Textbox 1 out of view while its error box is still fading in, and ZK leaves the box shown",
+		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B65-ZK-1632"]
+	},
+	{
+		"ticket": "ZK-6406",
+		"failsBecause": "Marble's disabled fields and buttons set pointer-events: none, so the click or hover on them lands on what is behind",
+		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
+		"themes": ["marble"],
+		"tests": ["B30-1914105", "B50-2942150", "B50-2950309", "B80-ZK-3267", "B85-ZK-3583"]
 	}
 ]
