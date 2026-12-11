@@ -9,11 +9,13 @@ test("B70-ZK-2313", async ({ page }) => {
 	const lists = page.locator("zk=@listbox");
 	const body = (index: number) => lists.nth(index).locator("zkn=body"); // the listbox's scrolling area
 	await b1.click();
+	await waitResponse(); // a Listbox reports a scroll 300 ms later
 	for (let index = 0; index < 8; index++) {
 		await expect(measure(body(index), "scrollTop"), "scrolling should be changed after button click.").not.toBe(0);
 	}
 
 	await b2.click();
+	await waitResponse(); // a Listbox reports a scroll 300 ms later
 	for (let index = 0; index < 8; index++) {
 		await expect(
 			measure(body(index), "scrollTop"),
