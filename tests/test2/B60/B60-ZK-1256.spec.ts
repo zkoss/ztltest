@@ -14,7 +14,7 @@ test("B60-ZK-1256", async ({ page }) => {
 						list2.add("Thomas");
 						list2.add("Steven");
 						ListModelList lm2 = new ListModelList(list2);
-						lm2.addSelection(lm2.get(0));
+						lm2.addToSelection(lm2.get(0));
 						testCb.setModel(lm2);
 					]]></attribute>
 					<attribute name="onSelect">
@@ -26,7 +26,7 @@ test("B60-ZK-1256", async ({ page }) => {
 		</zk>`,
 	);
 	const real = page.locator("zk=.z-combobox").locator("zkn=real"); // its input
-	await real.press("End");
+	await caretToLineEnd(real);
 	for (let i = 0; i < 6; i++) await real.press("Backspace");
 	await page.locator("zk=.z-label:eq(0)").click(); // the first instruction line
 
