@@ -4,6 +4,7 @@ import { test as base, expect as baseExpect, selectors } from "@playwright/test"
 import type { BrowserContext, Locator, Page, TestInfo } from "@playwright/test";
 import type { AndroidDevice } from "playwright";
 import { execFileSync } from "child_process";
+import { readFileSync } from "fs";
 
 declare const zAu: any, zk: any, jq: any;
 type ZkElement = Element & { ztlWidget?: any; ztlQuery?: object };
@@ -320,6 +321,7 @@ export const test = base.extend<
 		touchPoints: number;
 		windowOrientation: number | undefined;
 		theme: string | undefined;
+		knownFailure: void;
 		ztlPage: void;
 	},
 	{
@@ -397,6 +399,22 @@ export const test = base.extend<
 		},
 		{ scope: "worker" },
 	],
+	// Set up ahead of ztlPage, so a known failure is skipped before a browser starts.
+	knownFailure: [
+		async ({ browserName, channel, platform }, use, testInfo) => {
+			const known = KNOWN_FAILURES.find(
+				(k) =>
+					k.tests.includes(testInfo.title) &&
+					k.browsers.some((n) => IGNORED[n].skips({ browserName, channel, platform })),
+			);
+			if (known && process.env.KNOWN_FAILURES !== "run") {
+				const ticket = known.ticket ? ` (${known.ticket})` : "";
+				testInfo.skip(true, `known failure${ticket}: fails because ${known.failsBecause}`);
+			}
+			await use();
+		},
+		{ auto: true },
+	],
 	ztlPage: [
 		async ({ page, isMac }, use) => {
 			currentPage = page;
@@ -439,6 +457,34 @@ function ignoreBrowsers(list: string, why?: string): void {
 	const shown = names.map((n) => IGNORED[n].name);
 	const reason = why ?? `ignored on ${shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0]}`;
 	test.skip(({ browserName, channel, platform }) => names.some((n) => IGNORED[n].skips({ browserName, channel, platform })), reason);
+}
+
+// The tests known to fail, from known-failures.json: one entry per cause, with its ticket (empty until filed), why
+// the tests fail (failsBecause), the browsers by ignoreBrowsers' names and the tests' ids. They're skipped there
+// unless KNOWN_FAILURES=run (playwright.config.ts).
+type KnownFailure = { ticket: string; failsBecause: string; browsers: string[]; tests: string[] };
+const KNOWN_FAILURES = readKnownFailures();
+function readKnownFailures(): KnownFailure[] {
+	const file = "known-failures.json";
+	let causes: KnownFailure[];
+	try {
+		causes = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
+	} catch (e) {
+		throw new Error(`${file}: ${(e as Error).message}`);
+	}
+	const listed = new Set<string>();
+	for (const { ticket, failsBecause, browsers, tests } of causes) {
+		if (typeof ticket !== "string" || !failsBecause || !Array.isArray(browsers) || !Array.isArray(tests))
+			throw new Error(`${file}: each entry needs ticket (empty until filed), failsBecause, browsers and tests`);
+		for (const n of browsers)
+			if (!IGNORED[n]) throw new Error(`${file}: "${failsBecause}": no browser named "${n}"`);
+		for (const t of tests)
+			for (const n of browsers) {
+				if (listed.has(`${t} ${n}`)) throw new Error(`${file}: ${t} is listed twice for ${n}`);
+				listed.add(`${t} ${n}`);
+			}
+	}
+	return causes;
 }
 
 // --- Readings: ztl's reads, retried by expect ---

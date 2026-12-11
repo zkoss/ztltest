@@ -47,6 +47,11 @@ const ANDROID = LANES.length
 	? LANES.map(([lane, url]) => ({ name: `android-${lane}`, use: { ...PHONE, baseURL: url } }))
 	: [{ name: "android", use: { ...PHONE, baseURL: ZTL_URL } }];
 
+// known-failures.json lists the tests known to fail in a browser, and lib/ztl.ts skips them there. A run that picks its
+// tests with --grep (CI's GREP) runs the known failures it picks, so a fix can be checked; KNOWN_FAILURES=run runs all.
+if (process.argv.some((a) => a === "-g" || a === "--grep" || a.startsWith("--grep=")))
+	process.env.KNOWN_FAILURES ??= "run";
+
 export default defineConfig<
 	{ scrollbars: Scrollbars; touchPoints: number; windowOrientation: number | undefined; theme: string | undefined },
 	{ platform: Platform }
