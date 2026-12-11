@@ -5,8 +5,8 @@ test("B50-2980383", async ({ page }) => {
 	await runZTL();
 	const header = page.locator("zk=$tabs"); // the tab strip
 	const tab = page.locator("zk=$last");
-	const headerRight = Math.trunc(await prop(header, "scrollLeft")) + (await prop(header, "offsetWidth"));
 	const tabRight = (await prop(tab, "offsetLeft")) + (await prop(tab, "offsetWidth"));
+	// the strip slides there in steps after the page or a font loads
 	// one px tolerant would be ok .
-	await expectEqualWithin(headerRight, tabRight, 1);
+	await expectEqualWithin(prop(header, "scrollLeft"), tabRight - (await prop(header, "offsetWidth")), 1);
 });
