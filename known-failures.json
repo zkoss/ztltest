@@ -89,5 +89,12 @@
 		"platforms": ["webkit", "ipad"],
 		"themes": ["marble"],
 		"tests": ["B50-2980383"]
+	},
+	{
+		"ticket": "ZK-6411",
+		"failsBecause": "Marble's base-select Selectbox sends no onFocus on a click in Chrome and Edge (the focus moves into its list), and in WebKit the click that closes the list hands the focus back to it",
+		"platforms": ["chrome", "edge", "webkit", "ipad"],
+		"themes": ["marble"],
+		"tests": ["B60-ZK-1053"]
 	}
 ]
