@@ -6,6 +6,8 @@ test("B36-2841185", async ({ page }) => {
 	const input = page.locator("zk=.z-paging-input");
 	// Click paging field
 	await input.click();
+	// the click can leave the caret before the "1"; the Backspace below must start after it
+	await caretToLineEnd(input);
 
 	// Remove the value '1'
 	await input.press("Backspace");
