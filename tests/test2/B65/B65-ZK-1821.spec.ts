@@ -42,7 +42,8 @@ test("B65-ZK-1821", async ({ page }) => {
 		</zk>`,
 	);
 	await page.locator("zk=.z-button:contains(Tab)").click();
-	await page.locator("zk=.z-window-embedded").locator("zkn=cap").hover(); // its title bar
+	// the red part: under Marble the window in it is 0 px tall, its title bar hidden
+	await page.locator("zk=.z-window-embedded").locator("xpath=..").hover({ position: { x: 5, y: 5 } });
 	await waitResponse(); // the check below must see an error the hover would raise
 	await expect(page.locator("zk=.z-error"), "should see no javascript error").toHaveCount(0);
 });
