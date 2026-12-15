@@ -52,6 +52,7 @@ test("B36-2635555", async ({ page }) => {
 
 	// Click cancel button
 	await page.locator("zk=@button:last").click(); // the upload dialog's Cancel button
+	await waitResponse(); // ZK hands the focus back to Upload on a timer, which would take it from the textbox
 	const text = page.locator("zk=$text");
 
 	// Cursor is into input
