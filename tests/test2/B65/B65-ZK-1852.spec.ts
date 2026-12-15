@@ -18,7 +18,10 @@ test("B65-ZK-1852", async ({ page }) => {
 			]]></script>
 		</window>`,
 	);
+	// the button's redirect reloads the page: read the log after that, not during it
+	const reloaded = page.waitForEvent("load");
 	await page.locator("zk=.z-button").first().click(); // the Click button, not the log's X
+	await reloaded;
 	const log = getZKLog();
 	await expect(log, "should show ''.").toContain("");
 });

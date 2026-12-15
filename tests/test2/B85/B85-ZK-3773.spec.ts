@@ -34,5 +34,8 @@ test("B85-ZK-3773", async ({ page }) => {
 	for (let i = 0; i <= 2; i++) {
 		await testInTheme(themes.nth(i));
 	}
+	// the redirect reloads the page: end the test after that, not during it
+	const reloaded = page.waitForEvent("load");
 	await page.locator("zk=$restore").click();
+	await reloaded;
 });
