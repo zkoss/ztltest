@@ -278,39 +278,35 @@ let currentIsMac: boolean | undefined;
 
 // An Android run's context: Chrome on the worker's device.
 async function androidContext(
-	{ androidDevice, baseURL, theme, hasTouch, isMobile, actionTimeout, navigationTimeout }: AndroidContextArgs,
+	{ androidBrowser: context, baseURL, theme, actionTimeout, navigationTimeout }: AndroidContextArgs,
 	use: (context: BrowserContext) => Promise<void>,
 	testInfo: TestInfo,
 ): Promise<void> {
-	const context = await androidDevice.launchBrowser({ baseURL, hasTouch, isMobile });
+	const earlier = new Set(context.pages());
 	context.setDefaultTimeout(actionTimeout || 0);
 	// Unset, a navigation would take the action timeout, not the test's as in a desktop context.
 	context.setDefaultNavigationTimeout(navigationTimeout || 0);
-	// A desktop context gets the registered selector engines; launchBrowser's doesn't (1.65), so hand them over.
-	for (const selectorEngine of (selectors as any)._selectorEngines)
-		await (context as any)._channel.registerSelectorEngine({ selectorEngine });
+	// Each test gets its own ZK session, as on desktop; the device's other cookies stay.
+	await context.clearCookies({ domain: new URL(baseURL!).hostname });
 	await setTheme(context, theme, baseURL);
-	await context.addInitScript(countZKLogWrites);
-	await context.addInitScript(countZKShortTimers);
 	// The config's screenshot on failure and trace on the first retry cover only the contexts Playwright creates.
 	if (testInfo.retry === 1) await context.tracing.start({ screenshots: true, snapshots: true });
 	await use(context);
-	const page = context.pages()[0];
-	if (testInfo.status !== testInfo.expectedStatus && page)
-		await testInfo.attach("screenshot", { body: await page.screenshot(), contentType: "image/png" });
+	const opened = context.pages().filter((page) => !earlier.has(page));
+	if (testInfo.status !== testInfo.expectedStatus && opened[0])
+		await testInfo.attach("screenshot", { body: await opened[0].screenshot(), contentType: "image/png" });
 	if (testInfo.retry === 1) {
 		const path = testInfo.outputPath("trace.zip");
 		await context.tracing.stop({ path });
 		await testInfo.attach("trace", { path, contentType: "application/zip" });
 	}
-	await context.close();
+	// Chrome reopens every tab left open at its next start.
+	for (const page of opened) await page.close();
 }
 type AndroidContextArgs = {
-	androidDevice: AndroidDevice;
+	androidBrowser: BrowserContext;
 	baseURL: string | undefined;
 	theme: string | undefined;
-	hasTouch: boolean;
-	isMobile: boolean;
 	actionTimeout: number | undefined;
 	navigationTimeout: number | undefined;
 };
@@ -327,6 +323,7 @@ export const test = base.extend<
 	{
 		zkSelectors: void;
 		androidDevice: AndroidDevice;
+		androidBrowser: BrowserContext;
 		platform: Platform;
 		isMac: boolean;
 	}
@@ -370,11 +367,11 @@ export const test = base.extend<
 			}, SCROLLBAR_CSS[scrollbars]);
 		await use(context);
 	},
-	// Android Chrome opens with a tab. Its size isn't emulated, so page.viewportSize() is null and windowResizeTo has
-	// nothing to start from: emulate the size it has.
+	// An Android tab's size isn't emulated, so page.viewportSize() is null and windowResizeTo has nothing to start from:
+	// emulate the size it has.
 	page: ANDROID_SERIALS.length
 		? async ({ context }, use) => {
-				const page = context.pages()[0] ?? (await context.newPage());
+				const page = await context.newPage();
 				await page.setViewportSize(await page.evaluate(() => ({ width: innerWidth, height: innerHeight })));
 				await use(page);
 			}
@@ -396,6 +393,22 @@ export const test = base.extend<
 			await device.shell(`echo '${PROVIDER_FLAGS}' > /data/local/tmp/chrome-command-line`);
 			if (local) execFileSync("adb", ["-s", serial, "reverse", "--remove", `tcp:${url.port}`]);
 			await device.close();
+		},
+		{ scope: "worker" },
+	],
+	androidBrowser: [
+		async ({ androidDevice }, use, workerInfo) => {
+			const { baseURL, hasTouch, isMobile } = workerInfo.project.use;
+			const context = await androidDevice.launchBrowser({ baseURL, hasTouch, isMobile });
+			// A desktop context gets the registered selector engines; launchBrowser's doesn't (1.65), so hand them over.
+			for (const selectorEngine of (selectors as any)._selectorEngines)
+				await (context as any)._channel.registerSelectorEngine({ selectorEngine });
+			await context.addInitScript(countZKLogWrites);
+			await context.addInitScript(countZKShortTimers);
+			await use(context);
+			// context.close() leaves Chrome's tabs open.
+			for (const page of context.pages()) await page.close();
+			await context.close();
 		},
 		{ scope: "worker" },
 	],
