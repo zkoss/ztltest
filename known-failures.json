@@ -40,5 +40,26 @@
 		"platforms": ["chrome", "edge", "webkit", "ipad"],
 		"themes": ["marble"],
 		"tests": ["B60-ZK-1053"]
+	},
+	{
+		"ticket": "ZK-6416",
+		"failsBecause": "Marble's Tree rows are 52.5 and 53px high, so after the test scrolls the ROD Tree to its end, ZK's reply leaves the scroll 1px short (2933 of 2934) and the wait for the end times out",
+		"platforms": ["chrome", "edge", "firefox", "android"],
+		"themes": ["marble"],
+		"tests": ["B70-ZK-2589"]
+	},
+	{
+		"ticket": "ZK-4957",
+		"failsBecause": "on a tablet or phone, the test scrolls the Listbox halfway down and invalidates it, and ZK redraws it scrolled back to the top",
+		"platforms": ["ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B50-ZK-355"]
+	},
+	{
+		"ticket": "ZK-4959",
+		"failsBecause": "on a tablet or phone, the first button selects each Listbox's last item, and ZK doesn't scroll the first Listbox to it",
+		"platforms": ["ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2313"]
 	}
 ]
