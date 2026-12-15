@@ -61,5 +61,12 @@
 		"platforms": ["ipad", "android"],
 		"themes": ["marble", "iceblue"],
 		"tests": ["B70-ZK-2313"]
+	},
+	{
+		"ticket": "ZK-6417",
+		"failsBecause": "in Firefox and Safari, the click outside closes the Bandbox's popup and moves the focused Listbox back with it, the browser fires no blur, so the Bandbox sends no onBlur and the last log check fails",
+		"platforms": ["firefox", "webkit", "ipad"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B65-ZK-1955"]
 	}
 ]
