@@ -14,7 +14,8 @@ test("B70-ZK-2389", async ({ page }) => {
 			</hlayout>
 		</zk>`,
 	);
-	await page.locator("zk=@button").click({ position: { x: 1, y: 1 } });
+	// pressed at its centre: Marble rounds off its top-left corner, and Firefox gives a press there to the layout
+	await page.locator("zk=@button").click();
 	await expect(page.locator("zk=$layout").locator(":scope > *")).toHaveCount(2); // the click's change has arrived
 	await expect(page.locator("zk=.z-error")).toHaveCount(0);
 });
