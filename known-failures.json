@@ -68,5 +68,19 @@
 		"platforms": ["firefox", "webkit", "ipad"],
 		"themes": ["marble", "iceblue"],
 		"tests": ["B65-ZK-1955"]
+	},
+	{
+		"ticket": "ZK-6421",
+		"failsBecause": "in Firefox, disabling the autodisabled button blurs it, so the modal it opens doesn't record it as the element to refocus, and closing that modal moves the focus to the outer window's first textbox; the log check gets an empty log",
+		"platforms": ["firefox"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2739"]
+	},
+	{
+		"ticket": "ZK-6422",
+		"failsBecause": "in Firefox, ZK centres each modal window a second time, which moves it 1px left whenever its centred left ends in .5 or more; the test page's widths make that happen under Marble, and under IceBlue on Windows, so a centring check fails",
+		"platforms": ["firefox"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2892"]
 	}
 ]
