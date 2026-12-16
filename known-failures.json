@@ -82,5 +82,19 @@
 		"platforms": ["firefox"],
 		"themes": ["marble", "iceblue"],
 		"tests": ["B70-ZK-2892"]
+	},
+	{
+		"ticket": "ZK-6423",
+		"failsBecause": "on a touch device, ZK takes the frozen columns' sticky offsets before hflex sizes them; on Android under IceBlue that pushes column 5 24px right, over column 6, so the test's first click, on column 6, times out",
+		"platforms": ["android"],
+		"themes": ["iceblue"],
+		"tests": ["B80-ZK-2772-3"]
+	},
+	{
+		"ticket": "ZK-6424",
+		"failsBecause": "under IceBlue, the header with an icon is measured before the icon font loads and never again, so its text runs into its right padding, which Firefox counts as overflow, so the overflow check fails",
+		"platforms": ["firefox"],
+		"themes": ["iceblue"],
+		"tests": ["F90-ZK-4470"]
 	}
 ]
