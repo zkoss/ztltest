@@ -4,8 +4,8 @@ import { expect, test } from "@ztl";
 test("B80-ZK-3536", async ({ page }) => {
 	await runZTL();
 	await page.locator("zk=.z-button").first().click(); // "enlarge width"
+	await expect(measure(page.locator("zk=$bar"), "outerWidth")).toBe(1000); // the click's change has arrived
 	const right = page.locator("zk=.z-menubar-right"); // the menubar's right scroll arrow
-	await expect(right).toBeVisible(); // the click's change has arrived
 	const menus = page.locator("zk=.z-menubar-content > ul > .z-menu");
 	const hiddenWidth = async (menu: typeof right) => {
 		const box = (await menu.boundingBox())!;
