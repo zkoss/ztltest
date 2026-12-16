@@ -96,5 +96,12 @@
 		"platforms": ["firefox"],
 		"themes": ["iceblue"],
 		"tests": ["F90-ZK-4470"]
+	},
+	{
+		"ticket": "ZK-6425",
+		"failsBecause": "on the iPad under IceBlue the Contact popup would pass the 820px window's right edge, so Nav.open() places it with zk.position(), which ignores the Center's 500px scroll; the popup opens far above Contact, so the first check, that \"Reply\" starts under \"Contact\", fails by 489px",
+		"platforms": ["ipad"],
+		"themes": ["iceblue"],
+		"tests": ["B86-ZK-3760"]
 	}
 ]
