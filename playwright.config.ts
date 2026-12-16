@@ -63,8 +63,7 @@ export default defineConfig<
 	expect: { timeout: 3_000 },
 	workers: 1,
 	// On CI a test that fails is retried, and one that passes on a retry is reported as flaky, not passed.
-	// Start at 3 and lower it as flaky tests are fixed. Local runs don't retry.
-	retries: process.env.CI ? 3 : 0,
+	retries: process.env.CI ? 2 : 0,
 	reporter: [["list"], ["json", { outputFile: "results/last-run.json" }]],
 	outputDir: "results/artifacts",
 	// Recording a trace adds about a fifth to a test's time, so only a retry records one. Local runs don't retry: to
