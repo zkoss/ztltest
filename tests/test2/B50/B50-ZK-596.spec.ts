@@ -116,8 +116,7 @@ test("B50-ZK-596", async ({ page }) => {
 	await expect(img1).toBeVisible(); // the click's change has arrived
 	await checkWidth();
 	await btn3.click();
-	await waitResponse(); // its reply: a check polled meanwhile crashes Playwright's Firefox
-	await expect(img6).toBeVisible();
+	await expect(img6).toBeVisible(); // the click's change has arrived
 	await checkWidth();
 	await btn4.click();
 	await expect(img6).toHaveCount(0); // the click's change has arrived

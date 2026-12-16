@@ -9,11 +9,9 @@ test("F65-ZK-1269", async ({ page }) => {
 	// orient
 	await page.locator("zk=.z-button:contains(change orient):eq(0)").click();
 	await page.locator("zk=.z-button:contains(next):eq(0)").click();
-	await waitResponse(); // its reply and the slide: a check polled meanwhile crashes Playwright's Firefox
 	await expect(inner("10"), "should show component 10.").toHaveCSS("top", "0px");
 
 	await page.locator("zk=.z-button:contains(previous):eq(0)").click();
-	await waitResponse(); // its reply and the slide: a check polled meanwhile crashes Playwright's Firefox
 
 	// append child
 	const selectedInp = page.locator("zk=.z-hlayout:contains(Go)").locator("zk=.z-intbox");
