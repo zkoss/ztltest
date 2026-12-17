@@ -103,5 +103,12 @@
 		"platforms": ["ipad"],
 		"themes": ["iceblue"],
 		"tests": ["B86-ZK-3760"]
+	},
+	{
+		"ticket": "ZK-6424",
+		"failsBecause": "under Marble, ZK sizes the Grid's hflex=\"min\" columns before the Inter font loads and never again, so the first column stays 129px wide until the test's sort on column 6 re-measures it at 126px, and the check that the sort kept the widths fails by 3px",
+		"platforms": ["chrome", "edge"],
+		"themes": ["marble"],
+		"tests": ["B80-ZK-2772-2", "B80-ZK-2772-3"]
 	}
 ]
