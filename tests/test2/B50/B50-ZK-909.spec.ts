@@ -53,6 +53,7 @@ test("B50-ZK-909", async ({ page }) => {
 	const cls = errorbox.first().locator("zkn=cls"); // the first error box's close button
 	await cls.click();
 	await cls.click();
+	await expect(page.locator("zk=.z-textbox:eq(1)")).toBeFocused(); // the close's refocus of the second field has arrived
 	await expect(errorbox, "should not see errorbox message").toHaveCount(0);
 
 	const textbox = page.locator("zk=.z-textbox:eq(0)"); // the "First textbox" field
