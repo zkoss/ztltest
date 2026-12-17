@@ -133,6 +133,7 @@ test("B35-2075722", async ({ page }) => {
 	await waitResponse(); // on iOS, ZK ignores clicks for 500 ms after a drag
 	// Click on third button
 	await buttons.nth(2).click();
+	await expect(page.locator("zk=.z-portalchildren:eq(0) .z-panel:contains(panel6)")).toBeVisible(); // the click's change has arrived
 
 	await panelheader6.dragTo(panelheader3, at);
 	await panelheader6.dragTo(panelheader1, at);
