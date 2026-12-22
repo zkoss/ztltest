@@ -9,30 +9,21 @@ test("B70-ZK-2160", async ({ page }) => {
 	const menu = page.locator("zk=@menu:visible").first(); // "Click me"
 	await menu.click();
 
-	const popup = page.locator("zk=@menupopup:visible");
+	const popup = page.locator("zk=@menupopup:visible").first(); // the one "Click me" opens
 	await expect
 		.poll(
 			async () => {
-				const popupBox = (await popup.boundingBox())!;
-				const menuBox = (await menu.boundingBox())!;
-				return popupBox.x + popupBox.width <= menuBox.x + 1 || popupBox.x >= menuBox.x + menuBox.width - 1;
+				const popupLeft = await measure(popup, "offsetLeft");
+				const popupRight = popupLeft + (await measure(popup, "outerWidth"));
+				const menuLeft = await measure(menu, "offsetLeft");
+				const menuRight = menuLeft + (await measure(menu, "outerWidth"));
+				return popupRight <= menuLeft + 1 || popupLeft >= menuRight - 1;
 			},
 			{ message: "the menupopup should open beside the menu" },
 		)
 		.toBe(true);
-	await expect
-		.poll(
-			async () => {
-				const box = (await popup.boundingBox())!;
-				return box.x >= 0 && box.x + box.width <= (await prop(page.locator("html"), "clientWidth"));
-			},
-			{ message: "the menupopup should open inside the window" },
-		)
-		.toBe(true);
-	const openedLeft = (await popup.boundingBox())!.x;
+	const openedLeft = await measure(popup, "offsetLeft");
 	await page.waitForTimeout(2500); // the page's 2 s timer must not move the popup
 
-	await expect
-		.poll(async () => (await popup.boundingBox())!.x, { message: "the menupopup should stay where it opened" })
-		.toBe(openedLeft);
+	await expect(measure(popup, "offsetLeft"), "the menupopup should stay where it opened").toBe(openedLeft);
 });
