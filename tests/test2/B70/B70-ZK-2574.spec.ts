@@ -8,9 +8,9 @@ test("B70-ZK-2574", async ({ page }) => {
 	const status = page.locator("zk=$status");
 	await btn.click();
 	await expect(prop(status, "innerHTML")).toBe("started");
-	await expect(prop(status, "innerHTML")).toBe("finished");
+	await expect(prop(status, "innerHTML"), { timeout: 4_000 }).toBe("finished");
 
 	await btn2.click();
 	await expect(prop(status, "innerHTML")).toBe("started");
-	await expect(prop(status, "innerHTML")).toBe("finished");
+	await expect(prop(status, "innerHTML"), { timeout: 4_000 }).toBe("finished");
 });
