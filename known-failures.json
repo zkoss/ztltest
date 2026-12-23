@@ -1,0 +1,107 @@
+[
+	{
+		"ticket": "ZK-6404",
+		"failsBecause": "in the server's 11 o'clock hour (AM or PM) the typed 11 changes nothing, and ZK leaves the Datebox empty",
+		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2709"]
+	},
+	{
+		"ticket": "ZK-6405",
+		"failsBecause": "the Tabs scroll Textbox 1 out of view while its error box is still fading in, and ZK leaves the box shown",
+		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B65-ZK-1632"]
+	},
+	{
+		"ticket": "ZK-6406",
+		"failsBecause": "Marble's disabled fields and buttons set pointer-events: none, so the click or hover on them lands on what is behind",
+		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
+		"themes": ["marble"],
+		"tests": ["B30-1914105", "B50-2942150", "B50-2950309", "B80-ZK-3267", "B85-ZK-3583"]
+	},
+	{
+		"ticket": "ZK-6216",
+		"failsBecause": "when Marble's Inter font loads after the page mounts, WebKit fires no loadingdone, so ZK never scrolls the tab strip on to the selected tab",
+		"platforms": ["webkit", "ipad"],
+		"themes": ["marble"],
+		"tests": ["B50-2980383"]
+	},
+	{
+		"ticket": "ZK-6411",
+		"failsBecause": "Marble's base-select Selectbox sends no onFocus on a click in Chrome, Edge and Android's Chrome (the focus moves into its list), and in WebKit the click that closes the list hands the focus back to it",
+		"platforms": ["chrome", "edge", "webkit", "ipad", "android"],
+		"themes": ["marble"],
+		"tests": ["B60-ZK-1053"]
+	},
+	{
+		"ticket": "ZK-6416",
+		"failsBecause": "Marble's Tree rows are 52.5 and 53px high, so after the test scrolls the ROD Tree to its end, ZK's reply leaves the scroll 1px short (2933 of 2934) and the wait for the end times out",
+		"platforms": ["chrome", "edge", "firefox", "android"],
+		"themes": ["marble"],
+		"tests": ["B70-ZK-2589"]
+	},
+	{
+		"ticket": "ZK-4957",
+		"failsBecause": "on a tablet or phone, the test scrolls the Listbox halfway down and invalidates it, and ZK redraws it scrolled back to the top",
+		"platforms": ["ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B50-ZK-355"]
+	},
+	{
+		"ticket": "ZK-4959",
+		"failsBecause": "on a tablet or phone, the first button selects each Listbox's last item, and ZK doesn't scroll the first Listbox to it",
+		"platforms": ["ipad", "android"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2313"]
+	},
+	{
+		"ticket": "ZK-6417",
+		"failsBecause": "in Firefox and Safari, the click outside closes the Bandbox's popup and moves the focused Listbox back with it, the browser fires no blur, so the Bandbox sends no onBlur and the last log check fails",
+		"platforms": ["firefox", "webkit", "ipad"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B65-ZK-1955"]
+	},
+	{
+		"ticket": "ZK-6421",
+		"failsBecause": "in Firefox, disabling the autodisabled button blurs it, so the modal it opens doesn't record it as the element to refocus, and closing that modal moves the focus to the outer window's first textbox; the log check gets an empty log",
+		"platforms": ["firefox"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2739"]
+	},
+	{
+		"ticket": "ZK-6422",
+		"failsBecause": "in Firefox, ZK centres each modal window a second time, which moves it 1px left whenever its centred left ends in .5 or more; the test page's widths make that happen under Marble, and under IceBlue on Windows, so a centring check fails",
+		"platforms": ["firefox"],
+		"themes": ["marble", "iceblue"],
+		"tests": ["B70-ZK-2892"]
+	},
+	{
+		"ticket": "ZK-6423",
+		"failsBecause": "on a touch device, ZK takes the frozen columns' sticky offsets before hflex sizes them; on Android under IceBlue that pushes column 5 24px right, over column 6, so the test's first click, on column 6, times out",
+		"platforms": ["android"],
+		"themes": ["iceblue"],
+		"tests": ["B80-ZK-2772-3"]
+	},
+	{
+		"ticket": "ZK-6424",
+		"failsBecause": "under IceBlue, the header with an icon is measured before the icon font loads and never again, so its text runs into its right padding, which Firefox counts as overflow, so the overflow check fails",
+		"platforms": ["firefox"],
+		"themes": ["iceblue"],
+		"tests": ["F90-ZK-4470"]
+	},
+	{
+		"ticket": "ZK-6425",
+		"failsBecause": "on the iPad under IceBlue the Contact popup would pass the 820px window's right edge, so Nav.open() places it with zk.position(), which ignores the Center's 500px scroll; the popup opens far above Contact, so the first check, that \"Reply\" starts under \"Contact\", fails by 489px",
+		"platforms": ["ipad"],
+		"themes": ["iceblue"],
+		"tests": ["B86-ZK-3760"]
+	},
+	{
+		"ticket": "ZK-6424",
+		"failsBecause": "under Marble, ZK sizes the Grid's hflex=\"min\" columns before the Inter font loads and never again, so the first column stays 129px wide until the test's sort on column 6 re-measures it at 126px, and the check that the sort kept the widths fails by 3px",
+		"platforms": ["chrome", "edge"],
+		"themes": ["marble"],
+		"tests": ["B80-ZK-2772-2", "B80-ZK-2772-3"]
+	}
+]

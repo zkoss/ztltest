@@ -1,0 +1,81 @@
+import { expect, test } from "@ztl";
+
+// Ported from zstl/test/org/zkoss/zktest/test2/B50/B50_3293724Test.scala.
+test("B50-3293724", async ({ page }) => {
+	await runZTL(
+		`<zk>
+			<html><![CDATA[
+				<ol>
+					<li>Click on "Hide 1". You should see item 5 left. Otherwise it is a bug.</li>
+					<li>Click on "Show 1". You should see all items. Otherwise it is a bug.</li>
+					<li>Click on "Hide 2". You should see item 1,4,5 left. Otherwise it is a bug.</li>
+					<li>Click on "Show 2". You should see all items again. Otherwise it is a bug.</li>
+				</ol>
+			]]></html>
+			<div>
+				<button label="Hide 1" width="70px" onClick="t1.visible = false" />
+				<button label="Hide 2" width="70px" onClick="t2.visible = false" />
+			</div>
+			<div>
+				<button label="Show 1" width="70px" onClick="t1.visible = true" />
+				<button label="Show 2" width="70px" onClick="t2.visible = true" />
+			</div>
+			<tree id="tree" rows="12">
+				<treechildren>
+					<treeitem id="t1">
+						<treerow>
+							<treecell>
+								<label value="item1" />
+							</treecell>
+						</treerow>
+						<treechildren>
+							<treeitem id="t2">
+								<treerow>
+									<treecell>
+										<label value="item2" />
+									</treecell>
+								</treerow>
+								<treechildren>
+									<treeitem id="t3">
+										<treerow>
+											<treecell>
+												<label value="item3" />
+											</treecell>
+										</treerow>
+									</treeitem>
+								</treechildren>
+							</treeitem>
+							<treeitem id="t4">
+								<treerow>
+									<treecell>
+										<label value="item4" />
+									</treecell>
+								</treerow>
+							</treeitem>
+						</treechildren>
+					</treeitem>
+					<treeitem id="t5">
+						<treerow>
+							<treecell>
+								<label value="item5" />
+							</treecell>
+						</treerow>
+					</treeitem>
+				</treechildren>
+			</tree>
+		</zk>`,
+	);
+	const rows = page.locator("zk=.z-treerow:visible");
+	await page.locator('zk=@button[label="Hide 1"]').click();
+	await expect(rows).toHaveCount(1);
+	await expect(rows).toContainText("item5");
+	await page.locator('zk=@button[label="Show 1"]').click();
+	await expect(rows).toHaveCount(5);
+	await page.locator('zk=@button[label="Hide 2"]').click();
+	await expect(rows).toHaveCount(3);
+	await expect(rows).toContainText(["item5"]);
+	await expect(rows).toContainText(["item4"]);
+	await expect(rows).toContainText(["item1"]);
+	await page.locator('zk=@button[label="Show 2"]').click();
+	await expect(rows).toHaveCount(5);
+});

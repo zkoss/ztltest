@@ -1,8 +1,5 @@
-chromedriver.log
-target
-.cache
-report/*
-*.iml
-.settings
-tmp
 node_modules/
+results/
+test-results/
+playwright-report/
+blob-report/

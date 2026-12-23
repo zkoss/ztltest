@@ -1,121 +1,157 @@
-A project for collecting [ZK](http://www.zkoss.org/) test cases
-=========================================
+# A project for collecting [ZK](http://www.zkoss.org/) test cases
 
-About TestCafe
---------------
+These end-to-end tests are written with [Playwright](https://playwright.dev/). They run against `zktest`, a web
+application in the [ZK repository](https://github.com/zkoss/zk).
 
-These test cases are written using [TestCafe](https://testcafe.io/), a Node.js-based end-to-end testing framework that requires no WebDriver or browser plugins. It supports modern browsers out of the box and allows tests to be written in plain JavaScript or TypeScript.
+The tests were first written in Scala, and later converted to TestCafe. Those versions are kept on their own branches:
 
-ZTL test cases have migrated from the old Scala-based ZTL framework to TestCafe JS files. The legacy Scala test files can still be found at [ztl-scala](https://github.com/zkoss/ztltest/tree/ztl-scala).
+- [ztl-scala](https://github.com/zkoss/ztltest/tree/ztl-scala): the Scala tests
+- [ztl-testcafe](https://github.com/zkoss/ztltest/tree/ztl-testcafe): the TestCafe tests
 
-- TestCafe documentation: https://testcafe.io/documentation/402635/guides/overview/getting-started
+## Setup
 
-How to run ztltest
-------------------
-
-#### 1. Start the ZK zktest server ####
-
-You need to first run the `zktest` web application from the [ZK repository](https://github.com/zkoss/zk) on your local machine. 
-
-The server should be available at `http://localhost:8080/zktest`. Each test file contains a URL pointing to this server, e.g.:
-
-```js
-fixture`ZTL TEST - B30-1455584TestCafe`
-    .page`http://localhost:8080/zktest/ztl.zul`
-```
-
-Make sure the server is up before running tests. Alternatively, if your server runs on a different host or port, you can modify the URL in the test file directly to point to your environment.
-
-#### 2. Install dependencies ####
+You need Node.js 20 or later. Check out this repository, then run these commands in its folder:
 
 ```bash
 npm install
+npx playwright install firefox webkit
 ```
 
-#### 3. Run tests with TestCafe ####
+## Starting zktest
 
-Run a single test file:
+Start `zktest` before you run the tests. It needs JDK 17.
+
+1. Check out [zk](https://github.com/zkoss/zk) and `zkcml` (ZK's enterprise modules) into the same parent folder.
+2. Run this in `zk/zktest`:
+
+   ```bash
+   ./gradlew appRun
+   ```
+
+## Running the tests
+
+Run one test in one browser:
 
 ```bash
-npx testcafe chrome org/zkoss/zktest/test2/B30/B30-1455584TestCafe.js
+npx playwright test B70-ZK-2574 --project=firefox
 ```
 
-Run all tests under a folder:
+Run a folder:
 
 ```bash
-npx testcafe chrome org/zkoss/zktest/test2/B30/
+npx playwright test tests/test2/B70 --project=chrome
 ```
 
-You can replace `chrome` with other browsers such as `firefox`, `safari`, or `edge`.
+`--project` chooses the browser. Without it, the tests run in all of these:
 
-
-
-
-How to refine test cases
-------------------------------
-
-The current TestCafe JS files were converted from the original Scala-based ZTL test cases. As a result, some files may contain machine-generated code that could be simplified or improved for readability and maintainability.
-
-When refining a test case, refer to the corresponding Scala source file in the [ztl-scala](https://github.com/zkoss/ztltest/tree/ztl-scala) branch to better understand the original test intent, then rewrite or clean up the TestCafe JS version using proper TestCafe syntax.
-
-The naming convention between the two is:
-
-| TestCafe file | Corresponding Scala file |
+| Project | Browser |
 |---|---|
-| `B30-1455584TestCafe.js` | `B30_1455584Test.scala` |
+| `chrome` | Google Chrome, which must be installed on your machine |
+| `edge` | Microsoft Edge, which must be installed on your machine |
+| `firefox` | Playwright's Firefox |
+| `webkit` | Playwright's WebKit, the browser engine that Safari uses |
+| `ipad` | Playwright's WebKit, with an iPad's screen size and touch input |
 
-In general: replace `-` with `_`, drop the `TestCafe` suffix, and add `Test` in its place.
+Tests run one at a time by default. Add `--workers=4` to run four at once.
 
-#### What to refine ####
+### Settings
 
-The main part that may need refinement is the body of the `test()` block — this is where the actual test logic lives. For example:
+The settings are [environment variables](https://playwright.dev/docs/test-parameterize#passing-environment-variables).
+For example, on macOS or Linux, this runs a test in Firefox with the IceBlue theme:
 
-```js
-test("B30-1455584TestCafe", async (t) => {
-    await ztl.initTest(t);
-    await ztl.runZscript(t, `...`);
+```bash
+THEME=iceblue npx playwright test B70-ZK-2574 --project=firefox
+```
 
-    // interactions and assertions below
-    let strClickBefor_cafe = await ClientFunction(() =>
-        jq(zk.Desktop._dt.$f("l1", true)).text().replace(/\s/g, " "),
-    )();
-    await t.click(
-        Selector(() => zk.Desktop._dt.$f("l1", true).$n()),
-        { offsetX: 2, offsetY: 2 },
-    );
-    await ztl.waitResponse(t);
-    // ...
+| Variable | What it sets | Default |
+|---|---|---|
+| `ZTL_URL` | The address of `zktest`, ending with a slash | `http://localhost:8080/zktest/` |
+| `THEME` | The ZK theme to test, `marble` or `iceblue` | The theme set in `zktest`'s `zk.xml`, which is Marble unless you change it |
+| `KNOWN_FAILURES` | Whether to run the tests listed in `known-failures.json` (see [Known failures](#known-failures)): set it to `run` to run them | They are skipped |
+
+### Looking into a failure
+
+When a test fails, Playwright saves a screenshot in `results/artifacts/`. To also save a
+[trace](https://playwright.dev/docs/trace-viewer), which shows the page at every step of the test:
+
+```bash
+npx playwright test B70-ZK-2574 --project=firefox --trace=retain-on-failure
+```
+
+## How a test is written
+
+Each test has its own file. This is a shortened version of `tests/test2/B70/B70-ZK-2574.spec.ts`:
+
+```ts
+import { expect, test } from "@ztl";
+
+test("B70-ZK-2574", async ({ page }) => {
+	await runZTL(); // opens test2/B70-ZK-2574.zul
+	const status = page.locator("zk=$status");
+	await page.locator("zk=$btn").click();
+	await expect(prop(status, "innerHTML")).toBe("started");
 });
 ```
 
-The fixture header (`.page` URL, `beforeEach` setup) usually does not need to be changed. Focus on the `test()` body instead, for example — remove redundant `.replace(/\s/g, " ")`, 
-simplify duplicated `ClientFunction` calls, clean up unused variables, and make the assertions easier to read.
+- **Import `test` and `expect` from `@ztl`**, not from `@playwright/test`. The `@ztl` versions add the `zk=` and `zkn=`
+  selectors, and apply the `THEME` and `KNOWN_FAILURES` settings.
+- **`runZTL()`** opens the `zktest` page that has the same name as the test. `runZTL("<zk>…</zk>")` opens the ZUL you
+  pass it instead.
+- **`zk=`** finds a ZK widget: `zk=$btn` by its id, `zk=@textbox` by its type, `zk=.z-label` by its CSS class.
+- **`zkn=`** finds an element inside a widget, by the name ZK gives it. For example, if `$box` is a Combobox,
+  `page.locator("zk=$box").locator("zkn=real")` is its input field.
 
-#### Tests that apply only to IceBlue ####
+`runZTL` and the other helper functions need no import. They are described in `lib/ztl.ts`.
 
-Prefer refining a test so its check holds under any theme. If the test's whole subject is IceBlue's own look, mark it
-with `//@iceblueOnly` in its first three lines, and start the test with a theme check and a comment that says why, as
-`F65-ZK-1277TestCafe.js` does:
+### Waiting for ZK
 
-```js
-//@iceblueOnly
-...
-test("...", async (t) => {
-    // why the test applies only to IceBlue
-    if ((await ClientFunction(() => zk.themeName)()) !== "iceblue") {
-        return;
-    }
-    await ztl.initTest(t);
+When these tests were written in Scala, and later in TestCafe, they called `waitResponse()` after most steps. We removed
+most of those calls when we moved the tests to Playwright, because Playwright waits by itself:
+
+- **Before an action:** an action such as `click()` [waits](https://playwright.dev/docs/actionability) until the element
+  is ready, for example visible and enabled.
+- **In a check:** `expect(…)` [retries](https://playwright.dev/docs/test-assertions#auto-retrying-assertions) until the
+  check passes, for up to 3 seconds.
+
+`waitResponse()` waits until ZK has finished handling the last action. A test still needs it when Playwright has nothing
+to wait for. For example, a check that a value has *not* changed would pass at once, even before ZK has replied.
+
+### Reading a value from the page
+
+`measure`, `prop`, `attr` and `nChildren` read a value, such as an element's width. ZK may still be updating the page at
+that moment, so `expect(…)` reads the value again until the check passes.
+
+Don't write `await` inside `expect(…)`. The value would then be read only once, before the check starts, and `expect(…)`
+would get a fixed value that it can't read again:
+
+```ts
+await expect(measure(box, "width")).toBe(200); // right: reads the width until it is 200
+await expect(await measure(box, "width")).toBe(200); // wrong: reads the width once, maybe too early
 ```
 
-`prepare_test_files.sh` and `prepare_test_files.ps1` then make CI copies of it only for servers whose theme is
-`iceblue`. When you run it yourself under another theme, the theme check returns before any check and the test passes.
+## Known failures
 
-A test that only partly depends on IceBlue is not marked. It keeps running under every theme, and only its
-IceBlue-specific check is wrapped in a theme check, as in `B80-ZK-3154TestCafe.js`:
+`known-failures.json` lists the tests that can fail because of a known bug. Each entry describes one bug and names the
+tests it affects:
 
-```js
-if ((await ClientFunction(() => zk.themeName)()) === "iceblue") {
-    // the check that holds only under IceBlue
+```json
+{
+	"ticket": "ZK-6417",
+	"failsBecause": "in Firefox and Safari, the click outside closes the Bandbox's popup and moves the focused Listbox back with it, the browser fires no blur, so the Bandbox sends no onBlur …",
+	"platforms": ["firefox", "webkit", "ipad"],
+	"themes": ["marble", "iceblue"],
+	"tests": ["B65-ZK-1955"]
 }
 ```
+
+The tests are skipped only in the browsers (`platforms`) and themes that the entry lists. This one is skipped in
+`firefox`, `webkit` and `ipad` with either theme, and still runs in `chrome` and `edge`.
+
+To check whether a bug is fixed, choose its test with `--grep`. A test chosen this way runs even if it is listed here:
+
+```bash
+npx playwright test --grep 'B65-ZK-1955$' --project=firefox
+```
+
+Remove a test from `known-failures.json` only when its bug is fixed. Some of these tests don't fail every time, so a
+test can pass even though its bug is still there.
