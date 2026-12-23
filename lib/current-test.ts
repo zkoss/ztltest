@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-// The running test's page, and whether its browser runs on macOS, for the helpers (a worker runs one test at a time).
+// Shared by all the helpers, which is safe because a worker runs one test at a time.
 let currentPage: Page | undefined;
 export let currentIsMac: boolean | undefined;
 export function setCurrentPage(page: Page | undefined): void {

@@ -1,10 +1,7 @@
 import { readFileSync } from "fs";
 
-// The tests known to fail, from known-failures.json: one entry per cause, with its ticket (empty until filed), why
-// the tests fail (failsBecause), the platforms and themes they fail in and the tests' ids. They're skipped there
-// unless KNOWN_FAILURES=run (playwright.config.ts). A test that fails on a platform for several causes is in each
-// cause's entry, as it fails there until all are fixed. The platforms are CI's, a project's name without its lane;
-// the themes are CI's THEME choices, and a run without THEME gets the server's default, Marble from ZK 11 on.
+// The README describes known-failures.json. A test that fails for several causes is in each cause's entry, as it fails
+// until all of them are fixed. A run without THEME counts as Marble, the server's default from ZK 11 on.
 const PLATFORMS = ["chrome", "edge", "firefox", "webkit", "ipad", "android"];
 const THEMES = ["marble", "iceblue"];
 export function platformOf(project: string): string {

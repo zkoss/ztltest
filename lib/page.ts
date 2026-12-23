@@ -5,11 +5,8 @@ import { waitResponse, zkSettled } from "./waiting";
 
 declare const zAu: any, zk: any;
 
-// --- Opening the page ---
-
-// ztl's runZTL: runZTL() opens the test's own page, test2/<test name>.zul, and runZTL(zul) renders inline ZUL in
-// zktest's ztl.zul. Either returns once ZK has built the page, and fails at once if the page is missing or the ZUL
-// can't build.
+// runZTL() opens the test's own page, test2/<test name>.zul, and runZTL(zul) renders inline ZUL in zktest's ztl.zul.
+// Both return once ZK has built the page.
 export async function runZTL(zscript?: string): Promise<void> {
 	if (zscript === undefined) return openTestPage();
 	const page = thePage();
@@ -29,7 +26,6 @@ export async function runZTL(zscript?: string): Promise<void> {
 	await zkSettled(page);
 }
 
-// The test's own page in zktest, test2/<test name>.zul (runZTL() with no ZUL).
 async function openTestPage(): Promise<void> {
 	const page = thePage();
 	// the test's name, not the file's, so a copy of the spec under another file name opens the same page
@@ -41,10 +37,7 @@ async function openTestPage(): Promise<void> {
 	await zkSettled(page);
 }
 
-// --- The page ---
-
-// The ZK theme the page is shown in, e.g. "iceblue". An IceBlue-only test skips other themes after opening its page:
-// test.skip((await themeName()) !== "iceblue", "ignored on themes other than IceBlue");
+// The page's ZK theme, e.g. "iceblue". Call it after runZTL().
 export async function themeName(): Promise<string> {
 	return thePage().evaluate(() => zk.themeName);
 }
@@ -74,11 +67,8 @@ export async function windowResizeTo(width: number, height: number): Promise<voi
 	await zkSettled(page);
 }
 
-// --- ZK's log ---
-
-// ztl's getZKLog(): the text of ZK's log, trimmed, as a reading: await expect(getZKLog()).toBe("onOpen"), or
-// toContain(…) for ztl's verifyContains. It reads "" until something is logged, so a check that the log stays empty,
-// or doesn't contain something, passes at once: wait for what the step logs first, or put waitResponse() before it.
+// The text of ZK's log: await expect(getZKLog()).toBe("onOpen"). It is "" until something is logged, so a check that the
+// log stays empty, or doesn't contain something, passes at once: put waitResponse() before it.
 export function getZKLog(): Reading<string> {
 	const log = thePage().locator("#zk_log");
 	return new Reading("getZKLog()", () =>
@@ -86,9 +76,8 @@ export function getZKLog(): Reading<string> {
 	);
 }
 
-// ztl's closeZKLog(): removes ZK's log box once ZK has written what it was logging (waitResponse waits for that), so a
-// later write doesn't bring it back. Removing it by script, not by its close button, leaves the focus and any open
-// popup as they are. Nothing happens when there's no box.
+// Waits first, as a later write to the log would bring the box back. Clicking the box's close button instead would move
+// the focus and close any open popup.
 export async function closeZKLog(): Promise<void> {
 	await waitResponse();
 	await thePage().evaluate(() => document.getElementById("zk_logbox")?.remove());

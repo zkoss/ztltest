@@ -4,9 +4,7 @@ import type { Locator } from "@playwright/test";
 declare const zk: any, jq: any;
 export type ZkElement = Element & { ztlWidget?: any; ztlQuery?: object };
 
-// --- Selector engines ---
-
-// Selectors for ZK widgets, as ztl had: page.locator("zk=$tb") finds a widget by ZK's selector (a ZK id, @timebox,
+// Selectors for ZK widgets: page.locator("zk=$tb") finds a widget by ZK's selector (a ZK id, @timebox,
 // CSS), .locator("zkn=real") a sub-node of it, as $n("real"), and .locator("zkw=firstChild") a step in ZK's widget
 // tree (firstChild() and the like below).
 // Each element they return remembers, in ztlWidget, the widget it was found as: zk.Widget.$(n) alone gives a
@@ -156,10 +154,7 @@ function selectorSteps(selector: string): string[] {
 	return steps;
 }
 
-// --- The widget tree ---
-
-// ztl's widget-tree steps, as locators on the child or sibling widget's element: let item = firstChild(listbox);
-// item = nextSibling(item); A widget with no element of its own (a <script>) can't be stepped onto.
+// These can't step onto a widget with no element of its own (a <script>).
 export function firstChild(widget: Locator): Locator {
 	return widget.locator("zkw=firstChild");
 }

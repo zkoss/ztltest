@@ -6,11 +6,8 @@ import type { ZkElement } from "./selectors";
 
 declare const zk: any, jq: any;
 
-// --- Readings: ztl's reads, retried by expect ---
-
 // A value read from the page: `await reading` reads it once, and `await expect(reading).toBe(3)` reads it again until
-// the check passes, as expect does with a locator. It reads nothing until then, so a reading is always awaited or
-// checked. The helpers below return one for each of ztl's reads.
+// the check passes. Without `await`, it reads nothing.
 export class Reading<T> implements PromiseLike<T> {
 	constructor(
 		readonly label: string,
@@ -28,9 +25,7 @@ export class Reading<T> implements PromiseLike<T> {
 	}
 }
 
-// A reading of an element by a page script, which gets the element, `arg` and whether the locator found it as a widget
-// (widgetFound). Awaited, it waits for the element, as locator.evaluate does, and a check by expect waits for it as
-// long as the check does, so no check passes on a missing element.
+// Runs a script on the element. It waits for the element, so no check passes on a missing one.
 function readElement<T, A>(
 	label: string,
 	element: Locator,
@@ -49,7 +44,6 @@ function readElement<T, A>(
 	);
 }
 
-// ztl's nChildren(): how many child widgets the widget has. await expect(nChildren(tc)).toBe(3);
 export function nChildren(widget: Locator): Reading<number> {
 	return readElement(
 		`nChildren(${widget})`,
@@ -59,8 +53,8 @@ export function nChildren(widget: Locator): Reading<number> {
 	);
 }
 
-// ztl's attr() on a widget: the widget's getter, attr(db, "value") calling getValue(). Check what the page shows
-// instead where it shows it (toHaveValue on the input, toHaveText on a Label).
+// Calls the widget's getter: attr(db, "value") calls getValue(). If the page shows the value, check that instead
+// (toHaveValue on an input, toHaveText on a Label).
 export function attr(widget: Locator, name: string): Reading<any> {
 	return readElement(
 		`attr(${widget}, "${name}")`,
@@ -71,7 +65,7 @@ export function attr(widget: Locator, name: string): Reading<any> {
 	);
 }
 
-// ztl's attr() on an element: a property path of the element. await expect(prop(row, "style.display")).toBe("");
+// A property of the element, or a path to one: prop(row, "style.display").
 export function prop(element: Locator, path: string): Reading<any> {
 	return readElement(
 		`prop(${element}, "${path}")`,
@@ -81,8 +75,7 @@ export function prop(element: Locator, path: string): Reading<any> {
 	);
 }
 
-// ztl's css(): the element's computed style, by its CSS name, as jQuery's css() read it ("12px", "block"). A reading:
-// const left = await css(win, "left"); parseInt(await css(inner, "margin-left")). A check is toHaveCSS.
+// The element's computed style, by its CSS name: css(inner, "margin-left"). To check a style, use toHaveCSS.
 export function css(element: Locator, name: string): Reading<string> {
 	return readElement(
 		`css(${element}, "${name}")`,
@@ -92,8 +85,7 @@ export function css(element: Locator, name: string): Reading<string> {
 	);
 }
 
-// A jQuery measure of the element (height(), offsetTop()…) in whole pixels, as ztl's DSL read it. A reading:
-// await expect(measure(col, "outerWidth")).toBe(20); const top = await measure(popup, "positionTop");
+// jQuery's measure of the element, in whole pixels: measure(col, "outerWidth").
 type Measure =
 	| "width"
 	| "height"
@@ -130,10 +122,8 @@ export function measure(element: Locator, name: Measure): Reading<number> {
 	}, name);
 }
 
-// Whether an element scrolls vertically / horizontally, as ztl's hasVScrollbar / hasHScrollbar: ZK's own scrollbar if
-// the widget has one, else content larger than the element, so 0 px overlay scrollbars count too. Pass the element
-// that scrolls (a Listbox's body: listbox.locator("zkn=body")). A reading:
-// await expect(hasVScrollbar(body)).toBe(true);
+// Pass the element that scrolls, such as a Listbox's body: hasVScrollbar(listbox.locator("zkn=body")). Hidden (overlay)
+// scrollbars count too.
 export function hasVScrollbar(element: Locator): Reading<boolean> {
 	return scrolls(element, true);
 }
@@ -153,9 +143,8 @@ function scrolls(element: Locator, vertical: boolean): Reading<boolean> {
 	}, vertical);
 }
 
-// Runs a function on the widget in the page, as ztl's evalScript on a widget did: await evaluateWidget(box, (w) =>
-// w.open()). As with locator.evaluate, the function sees only its own code and arg. It runs each time it is awaited
-// or checked: await an action, and keep actions out of expect, which runs them again on every retry.
+// Runs a function on the widget in the page: await evaluateWidget(box, (w) => w.open()). The function sees only its own
+// code and `arg`. Don't put an action inside expect, which would run it again on every retry.
 export function evaluateWidget<R, A = undefined>(widget: Locator, fn: (w: any, arg: A) => R, arg?: A): Reading<Awaited<R>> {
 	return readElement(
 		`evaluateWidget(${widget}, ${fn})`,
@@ -166,12 +155,9 @@ export function evaluateWidget<R, A = undefined>(widget: Locator, fn: (w: any, a
 	);
 }
 
-// --- Checks ---
-
 type CheckOptions = string | { message?: string; timeout?: number };
 
-// Playwright's expect, which also takes a reading and retries it: await expect(nChildren(tc)).toBe(3).
-// expect.soft and expect.configure don't take a reading.
+// Playwright's expect, which also takes a reading. expect.soft and expect.configure don't.
 const expect = new Proxy(baseExpect, {
 	apply(target, self, args: [unknown, CheckOptions?]) {
 		const [actual, options] = args;
@@ -183,9 +169,7 @@ const expect = new Proxy(baseExpect, {
 	typeof baseExpect;
 export { expect };
 
-// ztl's verifyTolerant: the two values differ by at most `tolerance`. Each is a number or a reading; a reading is
-// read again until the check passes, as expect does, and a failure gives both values, after the message if there is
-// one. A sum is read once into a constant first:
+// Checks that two numbers or readings differ by at most `tolerance`, and reads again until they do:
 // await expectEqualWithin(measure(groupfoot, "outerHeight"), measure(group, "outerHeight"), 3);
 type Tolerant = number | Reading<number>;
 export async function expectEqualWithin(a: Tolerant, b: Tolerant, tolerance: number, message?: string): Promise<void> {
@@ -216,9 +200,8 @@ export async function expectEqualWithin(a: Tolerant, b: Tolerant, tolerance: num
 	);
 }
 
-// ztl's verifyEquals with a read on both sides: the two values are the same. Each is a value or a reading; a reading
-// is read again until they match, as expect does, and a failure gives both values, after the message if there is one.
-// A sum is read once into a constant first: await expectEqual(measure(body, "outerWidth"), measure(win, "outerWidth"));
+// Checks that two values or readings are the same, and reads again until they are:
+// await expectEqual(measure(body, "outerWidth"), measure(win, "outerWidth"));
 export async function expectEqual<T>(a: T | Reading<T>, b: T | Reading<T>, message?: string): Promise<void> {
 	const name = (v: T | Reading<T>) => (v instanceof Reading ? v.label : JSON.stringify(v));
 	const read = (v: T | Reading<T>) => (v instanceof Reading ? v.now() : v);

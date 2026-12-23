@@ -3,9 +3,6 @@ import { thePage } from "./current-test";
 
 declare const zAu: any, zk: any, jq: any;
 
-// --- Waiting for ZK ---
-
-// Whether a page script failed because the page reloaded or moved on while it ran.
 function navigated(e: unknown): boolean {
 	return /Execution context was destroyed|because of a navigation/.test(String(e));
 }
@@ -26,7 +23,6 @@ export async function waitResponse(): Promise<void> {
 	await zkSettled(thePage());
 }
 
-// Fails after `timeout` ms, naming what ZK was still doing, rather than running into the test's timeout.
 async function zkIdle(page: Page, timeout = 30_000): Promise<void> {
 	// what keeps ZK busy, or "" when it is idle
 	const busy = async (): Promise<string> => {
@@ -65,8 +61,7 @@ async function zkIdle(page: Page, timeout = 30_000): Promise<void> {
 	}
 }
 
-// runZTL's and waitResponse's wait: zkIdle, then until ZK's short timers (countZKShortTimers) have run and ZK is idle
-// again after what they did. A page that keeps starting them fails after `timeout` ms.
+// Waits until ZK is idle and the short timers it finishes its work on (countZKShortTimers) have run too.
 export async function zkSettled(page: Page, timeout = 3_000): Promise<void> {
 	await zkIdle(page);
 	let deadline = Date.now() + timeout;
@@ -138,9 +133,9 @@ export function countZKLogWrites(): void {
 }
 
 // ZK finishes some work on short timers after it goes idle, after building a page and after a reply: Grid.onSize builds
-// its fake scrollbar 200 ms later, Listbox.onSize scrolls the selection into view 300 ms later. ztl's waitResponse()
-// slept long enough after ZK went idle to cover them. This counts the pending setTimeout timers of at most 500 ms, for
-// zkSettled; a longer one (Desktop.sync's 60 s, a page's own <timer>) is not ZK finishing its work.
+// its fake scrollbar 200 ms later, Listbox.onSize scrolls the selection into view 300 ms later. This counts the pending
+// setTimeout timers of at most 500 ms, for zkSettled; a longer one (Desktop.sync's 60 s, a page's own <timer>) is not
+// ZK finishing its work.
 export function countZKShortTimers(): void {
 	const pending = new Map<number, string>();
 	const set = window.setTimeout;

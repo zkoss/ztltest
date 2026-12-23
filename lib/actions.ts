@@ -8,12 +8,9 @@ import { zkSettled } from "./waiting";
 declare const zk: any, jq: any;
 type Point = { x: number; y: number };
 
-// --- Leaving a field ---
-
-// Blurs a field the way ztl's blur(x) did, once ZK has finished any mouse-down: after a click, ZK keeps the clicked
-// widget as the current focus until a 0 ms timer clears zk._cfByMD, and a blur before that skips the commit (no
-// onChange). ztl's slow steps always came after it. Use it for every blur. Given a widget whose input is inside it
-// (a Datebox, a Combobox), it blurs the input that has the focus.
+// Use this for every blur. After a click, ZK keeps the clicked widget as the current focus until a 0 ms timer clears
+// zk._cfByMD, and a blur before that skips the commit (no onChange). The field can also be a widget with its input
+// inside (a Datebox, a Combobox).
 export async function blurField(field: Locator): Promise<void> {
 	await field.page().waitForFunction(() => typeof zk === "undefined" || !zk._cfByMD);
 	await field.evaluate((n: HTMLElement) => {
@@ -22,11 +19,7 @@ export async function blurField(field: Locator): Promise<void> {
 	});
 }
 
-// --- Line start and end ---
-
-// Moves a field's caret to the start or end of its line with the key a user presses for it: Home or End, or ⌘← or ⌘→
-// on a Mac, where Home and End scroll the page instead. For a step that only places the caret; a test of Home or End
-// themselves presses them and reads the isMac fixture.
+// On a Mac, Home and End scroll the page instead of moving the caret.
 export async function caretToLineStart(field: Locator): Promise<void> {
 	await field.press(currentIsMac ? "Meta+ArrowLeft" : "Home");
 }
@@ -35,12 +28,8 @@ export async function caretToLineEnd(field: Locator): Promise<void> {
 	await field.press(currentIsMac ? "Meta+ArrowRight" : "End");
 }
 
-// --- Scrolling ---
-
-// Scrolls a widget with the mouse wheel to percent % of its scroll range, as ztl did, and waits until it's there.
-// The wheel turns where the widget itself would take it: its middle, or, if something covers that (an open popup),
-// the first free point of a 5 × 5 grid over it. horScroll can't scroll a Grid or Listbox with <frozen>: use
-// nativeFrozenScroll.
+// Scrolls a widget with the mouse wheel to percent % of its scroll range, and waits until it's there. horScroll can't
+// scroll a Grid or Listbox with <frozen>: use nativeFrozenScroll.
 export function verScroll(widget: Locator, percent: number): Promise<void> {
 	return scrollToPercent(widget, percent, true);
 }
@@ -88,8 +77,8 @@ async function scrollToPercent(widget: Locator, percent: number, vertical: boole
 			const part = n !== usual && scrollRange(n) >= 1 && scrollRange(usual) < 1;
 			const s = part ? n : usual;
 			const end = scrollRange(s);
-			// percent of the content beyond the widget's body or cave, as ztl took it; of its own scroll range for a
-			// part or a widget with neither
+			// percent of the content beyond the widget's body or cave, or of its own scroll range for a part or a
+			// widget with neither
 			let range = !part && (body || cave) ? size(cave) - size(body) : end;
 			if (!part && vertical && bpad && tpad) range += bpad.offsetHeight + tpad.offsetHeight;
 			const target = Math.min(Math.abs(Math.round((range * percent) / 100)), end);
@@ -103,7 +92,6 @@ async function scrollToPercent(widget: Locator, percent: number, vertical: boole
 		},
 		[percent, vertical, found] as const,
 	);
-	// fail, rather than pass without scrolling
 	if (percent !== 0 && end < 1)
 		throw new Error(
 			`${vertical ? "verScroll" : "horScroll"}(${widget}, ${percent}): ${node ? `its ${node}` : "it"} doesn't scroll`,
@@ -157,8 +145,8 @@ async function dragOwnScrollbar(
 		.toBeLessThanOrEqual(Math.ceil(own.ratio));
 }
 
-// A point of the element that the element itself would take, relative to its top-left: its middle unless something
-// covers it, else the first free point of a 5 × 5 grid; undefined (hover's own middle) if none is free.
+// A point where the wheel reaches the element, relative to its top-left: its middle, or, if something covers that (an
+// open popup), the first free point of a 5 × 5 grid. If none is free, undefined, and hover takes the middle.
 async function freePoint(element: Locator): Promise<Point | undefined> {
 	await element.scrollIntoViewIfNeeded();
 	return element.evaluate((n) => {
@@ -183,8 +171,7 @@ export async function nativeFrozenScroll(widget: Locator, scrollLeft: number): P
 		}, scrollLeft);
 }
 
-// Scrolls a Grid or Listbox with <frozen> through Frozen's own scroll (_doScrollNow), as ztl's frozenScroll did, and
-// waits for ZK, as waitResponse does. Pass the Scala's number.
+// Scrolls a Grid or Listbox with <frozen> through Frozen's own _doScrollNow, and waits for ZK.
 export async function frozenScroll(widget: Locator, to: number): Promise<void> {
 	await widget.evaluate(
 		(n: ZkElement, [to, found]) => ((found && n.ztlWidget) || zk.Widget.$(n)).frozen._doScrollNow(to),
@@ -192,8 +179,6 @@ export async function frozenScroll(widget: Locator, to: number): Promise<void> {
 	);
 	await zkSettled(widget.page());
 }
-
-// --- Dragging ---
 
 // Drags from `from` to `to`, both relative to the element's top-left. Fails if `from` is outside the element.
 export async function dragdropTo(element: Locator, from: Point, to: Point): Promise<void> {
@@ -211,7 +196,6 @@ export async function dragdropTo(element: Locator, from: Point, to: Point): Prom
 	await page.mouse.up();
 }
 
-// Drags from the element's center by `by`.
 export async function dragAndDrop(element: Locator, by: Point): Promise<void> {
 	const box = await element.boundingBox();
 	if (!box) throw new Error(`dragAndDrop: ${element} has no box on the page (hidden or detached)`);

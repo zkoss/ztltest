@@ -7,10 +7,7 @@ import { KNOWN_FAILURES, platformOf } from "./known-failures";
 import { registerZkSelectors } from "./selectors";
 import { countZKLogWrites, countZKShortTimers } from "./waiting";
 
-// --- Project options (set in playwright.config.ts) ---
-
-// How scrollbars look in a project (SCROLLBARS in the config), so results don't depend on the machine:
-// "system" as the OS shows them, "overlay" hidden as on the Firefox VM, "classic" 15 px (on macOS, WebKit only).
+// "system" shows scrollbars as the OS does, "overlay" hides them, "classic" makes them 15 px (on macOS, WebKit only).
 export type Scrollbars = "system" | "overlay" | "classic";
 const SCROLLBAR_CSS: Record<Exclude<Scrollbars, "system">, string> = {
 	// WebKit ignores scrollbar-width
@@ -19,19 +16,14 @@ const SCROLLBAR_CSS: Record<Exclude<Scrollbars, "system">, string> = {
 	classic: "::-webkit-scrollbar { width: 15px; height: 15px; } ::-webkit-scrollbar-thumb { background: #c1c1c1; }",
 };
 
-// Which device a project emulates: "ios" on the ipad project, "android" on the android ones (a real device),
-// "desktop" otherwise.
+// "ios" is the emulated iPad, "android" a real device.
 export type Platform = "desktop" | "ios" | "android";
 
-// ANDROID_SERIAL=<device>[,<device>…] makes the run an Android run (playwright.config.ts): each worker drives one of
-// those adb devices, and a test's context is that device's Chrome, so no desktop browser starts.
+// With ANDROID_SERIAL set, each worker drives Chrome on one of those devices, and no desktop browser starts.
 const ANDROID_SERIALS = process.env.ANDROID_SERIAL?.split(",").filter(Boolean) ?? [];
 // Chrome's flags as the TestCafe Android provider expects them, put back when a worker leaves the device.
 const PROVIDER_FLAGS = "chrome --disable-fre --no-default-browser-check --no-first-run";
 
-// --- Fixtures ---
-
-// Sets the run's ZK theme (THEME=iceblue) by ZK's zktheme cookie; unset keeps the server's default.
 async function setTheme(
 	context: BrowserContext,
 	theme: string | undefined,
@@ -40,13 +32,11 @@ async function setTheme(
 	if (theme) await context.addCookies([{ name: "zktheme", value: theme, url: new URL(baseURL!).origin }]);
 }
 
-// Whether the browser runs on macOS (the Mac's own browsers, the emulated iPad), as Playwright's own tests decide it:
-// by the machine the tests run on, which in these runs is the browser's. An Android run drives a phone.
+// The browser runs on the same machine as the tests, except on Android, where it runs on the device.
 function runsOnMac(platform: Platform): boolean {
 	return process.platform === "darwin" && platform !== "android";
 }
 
-// An Android run's context: Chrome on the worker's device.
 async function androidContext(
 	{ androidBrowser: context, baseURL, theme, actionTimeout, navigationTimeout }: AndroidContextArgs,
 	use: (context: BrowserContext) => Promise<void>,
@@ -146,7 +136,6 @@ export const test = base.extend<
 				await use(page);
 			}
 		: async ({ page }, use) => use(page),
-	// The worker's device: one worker per device, so each runs one Chrome at a time.
 	androidDevice: [
 		async ({}, use, workerInfo) => {
 			const serial = ANDROID_SERIALS[workerInfo.parallelIndex];
@@ -219,10 +208,6 @@ export const test = base.extend<
 	],
 });
 
-// --- Ignored browsers ---
-
-// ztl's browser names and the projects they skip. chrome and edge are the installed Chrome and Edge, safari is
-// desktop WebKit, ios the ipad project. Browsers no longer tested (ie9–ie11, edge_legacy, opera) are left out of lists.
 type Browser = { browserName: string; channel: string | undefined; platform: Platform };
 const IGNORED: Record<string, { name: string; skips: (b: Browser) => boolean }> = {
 	ff: { name: "Firefox", skips: (b) => b.browserName === "firefox" },
@@ -234,9 +219,8 @@ const IGNORED: Record<string, { name: string; skips: (b: Browser) => boolean }> 
 	desktop: { name: "desktop browsers", skips: (b) => b.platform === "desktop" },
 };
 
-// Skips the file's test where ztl's @IgnoreBrowsers list says, before any browser starts: ignoreBrowsers("ios,ff"),
-// above the test. A skip the port adds itself, for something a browser can't do by design, gives its own reason:
-// ignoreBrowsers("ios", "ZK refits sizes on a phone or tablet only when it rotates").
+// Skips the file's test in these browsers, before one starts. Call it above the test: ignoreBrowsers("ios,ff"), or with
+// a reason: ignoreBrowsers("ios", "ZK refits sizes on a phone or tablet only when it rotates").
 export function ignoreBrowsers(list: string, why?: string): void {
 	const names = list.split(",").map((n) => n.trim());
 	for (const n of names) if (!IGNORED[n]) throw new Error(`ignoreBrowsers("${list}"): no browser named "${n}"`);
