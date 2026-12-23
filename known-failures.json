@@ -70,13 +70,6 @@
 		"tests": ["B70-ZK-2739"]
 	},
 	{
-		"ticket": "ZK-6422",
-		"failsBecause": "in Firefox, ZK centres each modal window a second time, which moves it 1px left whenever its centred left ends in .5 or more; the test page's widths make that happen under Marble, and under IceBlue on Windows, so a centring check fails",
-		"platforms": ["firefox"],
-		"themes": ["marble", "iceblue"],
-		"tests": ["B70-ZK-2892"]
-	},
-	{
 		"ticket": "ZK-6423",
 		"failsBecause": "on a touch device, ZK takes the frozen columns' sticky offsets before hflex sizes them; on Android under IceBlue that pushes column 5 24px right, over column 6, so the test's first click, on column 6, times out",
 		"platforms": ["android"],
