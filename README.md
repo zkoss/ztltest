@@ -101,7 +101,8 @@ test("B70-ZK-2574", async ({ page }) => {
 - **`zkn=`** finds an element inside a widget, by the name ZK gives it. For example, if `$box` is a Combobox,
   `page.locator("zk=$box").locator("zkn=real")` is its input field.
 
-`runZTL` and the other helper functions need no import. They are described in `lib/ztl.ts`.
+`runZTL` and the other helper functions need no import. `lib/ztl.ts` lists them, and the other files in `lib/`
+describe them.
 
 ### Waiting for ZK
 

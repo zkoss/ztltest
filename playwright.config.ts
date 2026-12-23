@@ -26,9 +26,9 @@ const ENGINES = {
 	},
 };
 
-// The scrollbar style every project gets (lib/ztl.ts): SCROLLBARS=overlay|classic|system, default system.
+// The scrollbar style every project gets (lib/fixtures.ts): SCROLLBARS=overlay|classic|system, default system.
 const scrollbars = (process.env.SCROLLBARS ?? "system") as Scrollbars;
-// The ZK theme every project gets (lib/ztl.ts): THEME=iceblue, say; unset, the server's default.
+// The ZK theme every project gets (lib/fixtures.ts): THEME=iceblue, say; unset, the server's default.
 const theme = process.env.THEME || undefined;
 
 // A11Y_URL and NO_A11Y_URL (a pair of servers, with and without za11y, as CI runs them) replace the
@@ -40,15 +40,15 @@ const PAIRED = LANES.flatMap(([lane, url]) =>
 const DEFAULT = Object.entries(ENGINES).map(([engine, use]) => ({ name: engine, use: { ...use, baseURL: ZTL_URL } }));
 
 // ANDROID_SERIAL=<device>[,<device>…] runs the tests in real Chrome on those adb devices instead, each worker on one
-// of them (lib/ztl.ts): `android`, or `android-a11y` and `android-noa11y` with A11Y_URL and NO_A11Y_URL.
+// of them (lib/fixtures.ts): `android`, or `android-a11y` and `android-noa11y` with A11Y_URL and NO_A11Y_URL.
 const ANDROID_SERIALS = process.env.ANDROID_SERIAL?.split(",").filter(Boolean) ?? [];
 const PHONE = { isMobile: true, hasTouch: true, platform: "android" as const };
 const ANDROID = LANES.length
 	? LANES.map(([lane, url]) => ({ name: `android-${lane}`, use: { ...PHONE, baseURL: url } }))
 	: [{ name: "android", use: { ...PHONE, baseURL: ZTL_URL } }];
 
-// known-failures.json lists the tests known to fail on a platform in a theme, and lib/ztl.ts skips them there. A run
-// that picks its tests with --grep (CI's GREP) runs the known failures it picks, so a fix can be checked;
+// known-failures.json lists the tests known to fail on a platform in a theme, and lib/fixtures.ts skips them there. A
+// run that picks its tests with --grep (CI's GREP) runs the known failures it picks, so a fix can be checked;
 // KNOWN_FAILURES=run runs all.
 if (process.argv.some((a) => a === "-g" || a === "--grep" || a.startsWith("--grep=")))
 	process.env.KNOWN_FAILURES ??= "run";
