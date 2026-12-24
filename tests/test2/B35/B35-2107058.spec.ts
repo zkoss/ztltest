@@ -8,6 +8,7 @@ test("B35-2107058", async ({ page }) => {
 	const okButton = page.locator("zk=.z-messagebox-button"); // the alert's button
 	await page.locator("zk=$username").pressSequentially("hello");
 	await password.pressSequentially("world");
+	await expect(page.locator("zk=$realname")).toHaveText("your real name"); // this text can move the button mid-click
 	await page.locator("zk=$btn").click();
 	await expect(message).toHaveText("Login button clicked");
 	await okButton.click();
