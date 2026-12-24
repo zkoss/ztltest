@@ -7,13 +7,6 @@
 		"tests": ["B70-ZK-2709"]
 	},
 	{
-		"ticket": "ZK-6405",
-		"failsBecause": "the Tabs scroll Textbox 1 out of view while its error box is still fading in, and ZK leaves the box shown",
-		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
-		"themes": ["marble", "iceblue"],
-		"tests": ["B65-ZK-1632"]
-	},
-	{
 		"ticket": "ZK-6406",
 		"failsBecause": "Marble's disabled fields and buttons set pointer-events: none, so the click or hover on them lands on what is behind",
 		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
