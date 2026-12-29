@@ -1,12 +1,5 @@
 [
 	{
-		"ticket": "ZK-6404",
-		"failsBecause": "in the server's 11 o'clock hour (AM or PM) the typed 11 changes nothing, and ZK leaves the Datebox empty",
-		"platforms": ["chrome", "edge", "firefox", "webkit", "ipad", "android"],
-		"themes": ["marble", "iceblue"],
-		"tests": ["B70-ZK-2709"]
-	},
-	{
 		"ticket": "ZK-6216",
 		"failsBecause": "when Marble's Inter font loads after the page mounts, WebKit fires no loadingdone, so ZK never scrolls the tab strip on to the selected tab",
 		"platforms": ["webkit", "ipad"],
