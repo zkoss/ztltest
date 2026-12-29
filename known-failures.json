@@ -35,13 +35,6 @@
 		"tests": ["B70-ZK-2313"]
 	},
 	{
-		"ticket": "ZK-6417",
-		"failsBecause": "in Firefox and Safari, the click outside closes the Bandbox's popup and moves the focused Listbox back with it, the browser fires no blur, so the Bandbox sends no onBlur and the last log check fails",
-		"platforms": ["firefox", "webkit", "ipad"],
-		"themes": ["marble", "iceblue"],
-		"tests": ["B65-ZK-1955"]
-	},
-	{
 		"ticket": "ZK-6421",
 		"failsBecause": "in Firefox, disabling the autodisabled button blurs it, so the modal it opens doesn't record it as the element to refocus, and closing that modal moves the focus to the outer window's first textbox; the log check gets an empty log",
 		"platforms": ["firefox"],

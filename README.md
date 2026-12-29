@@ -137,21 +137,21 @@ tests it affects:
 
 ```json
 {
-	"ticket": "ZK-6417",
-	"failsBecause": "in Firefox and Safari, the click outside closes the Bandbox's popup and moves the focused Listbox back with it, the browser fires no blur, so the Bandbox sends no onBlur …",
-	"platforms": ["firefox", "webkit", "ipad"],
+	"ticket": "ZK-4957",
+	"failsBecause": "on a tablet or phone, the test scrolls the Listbox halfway down and invalidates it, and ZK redraws it scrolled back to the top",
+	"platforms": ["ipad", "android"],
 	"themes": ["marble", "iceblue"],
-	"tests": ["B65-ZK-1955"]
+	"tests": ["B50-ZK-355"]
 }
 ```
 
 The tests are skipped only in the browsers (`platforms`) and themes that the entry lists. This one is skipped in
-`firefox`, `webkit` and `ipad` with either theme, and still runs in `chrome` and `edge`.
+`ipad` and `android` with either theme, and still runs in `chrome`, `edge`, `firefox` and `webkit`.
 
 To check whether a bug is fixed, choose its test with `--grep`. A test chosen this way runs even if it is listed here:
 
 ```bash
-npx playwright test --grep 'B65-ZK-1955$' --project=firefox
+npx playwright test --grep 'B50-ZK-355$' --project=ipad
 ```
 
 Remove a test from `known-failures.json` only when its bug is fixed. Some of these tests don't fail every time, so a
