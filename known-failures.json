@@ -28,13 +28,6 @@
 		"tests": ["B70-ZK-2313"]
 	},
 	{
-		"ticket": "ZK-6421",
-		"failsBecause": "in Firefox, disabling the autodisabled button blurs it, so the modal it opens doesn't record it as the element to refocus, and closing that modal moves the focus to the outer window's first textbox; the log check gets an empty log",
-		"platforms": ["firefox"],
-		"themes": ["marble", "iceblue"],
-		"tests": ["B70-ZK-2739"]
-	},
-	{
 		"ticket": "ZK-6424",
 		"failsBecause": "under IceBlue, the header with an icon is measured before the icon font loads and never again, so its text runs into its right padding, which Firefox counts as overflow, so the overflow check fails",
 		"platforms": ["firefox"],
