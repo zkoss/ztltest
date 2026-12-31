@@ -12,8 +12,7 @@ test("F85-ZK-3835", async ({ page }) => {
 	const contentH2 = await measure(content, "scrollHeight");
 	expect(contentH2 > contentH1, "When opened node, the height should be bigger").toBe(true);
 
-	await content.hover();
-	await page.mouse.wheel(0, contentH2);
+	await verScroll(tree, 100);
 	await waitResponse(); // the click below needs the rows its reply draws at the bottom
 	await page.locator("zk=.z-treerow:last").locator("zkn=open").click(); // the last row's open icon
 	await waitResponse(); // the height below must see the reply
