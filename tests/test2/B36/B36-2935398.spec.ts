@@ -4,12 +4,11 @@ import { expect, test } from "@ztl";
 test("B36-2935398", async ({ page }) => {
 	await runZTL();
 	const tb = page.locator("zk=$tb");
-	const b = (await measure(page.locator("zk=$div"), "height")) + (await measure(tb, "height"));
+	const btn = page.locator("zk=$btn");
 	// Scroll down
-	await page.mouse.wheel(0, b);
+	await btn.scrollIntoViewIfNeeded();
 
 	// Click button
-	const btn = page.locator("zk=$btn");
 	await btn.click();
 
 	// Check error visible
