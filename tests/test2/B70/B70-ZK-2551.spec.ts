@@ -5,8 +5,7 @@ test("B70-ZK-2551", async ({ page }) => {
 	await runZTL();
 	const listbox = page.locator("zk=@listbox");
 	const body = listbox.locator("zkn=body"); // its scrolling area
-	await body.hover();
-	await page.mouse.wheel(10000, 0); // to the far right
+	await horScroll(listbox, 100);
 	await waitResponse(); // ZK reports the scroll position 300 ms after a scroll; a redraw before then undoes it
 
 	await page.locator("zk=@button").click();
